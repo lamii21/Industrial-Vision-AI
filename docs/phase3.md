@@ -184,7 +184,7 @@ Aucun écart à ce stade. Précisions d'implémentation, qui n'entrent pas en co
 
 > Toutes les valeurs viennent de la **validation** (270 images). Elles servent à comparer et à décider. Elles
 > ne mesurent pas la généralisation : voir le biais de sélection (protocole §12) et l'évaluation finale
-> sur le test ([phase_final.md](phase_final.md)).
+> sur le test ([phase_final_protocol.md](phase_final_protocol.md)).
 
 **Déroulé.**
 - 42 runs entraînés du 17 au 18/11/2026, tous terminés, sans échec ni run partiel.

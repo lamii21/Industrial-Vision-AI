@@ -4,15 +4,28 @@ Plateforme de classification automatique des défauts de surface sur des tôles 
 (dataset **NEU-CLS**), avec CNN personnalisé, ResNet50 et MobileNetV2, interprétabilité
 Grad-CAM et application web (FastAPI + React).
 
-> **Statut : Phase 2 terminée** : CNN personnalisé (baseline), 0,9951 ± 0,0021 d'accuracy en
-> **validation** sur 3 graines. Le jeu de test n'a pas encore été utilisé.
-> Voir [docs/phase1.md](docs/phase1.md) et [docs/phase2.md](docs/phase2.md).
+> **Statut : phases 1 à 9 réalisées** (seule reste l'évaluation finale unique sur le test).
+>
+> - **Modèle par défaut : MobileNetV2 préentraîné ImageNet et réentraîné en entier** (`mobilenetv2_ft`),
+>   choisi par une règle de sélection figée avant les résultats.
+>   - Validation : 0 erreur sur 270 images pour les 3 graines.
+>   - Latence CPU : 26 ms par image.
+> - Le CNN personnalisé (baseline) obtient 0,9951 ± 0,0021 en validation.
+> - Les chiffres de validation servent à **décider**. La performance en généralisation sera mesurée **une
+>   seule fois** sur le jeu de test ([docs/phase_final_protocol.md](docs/phase_final_protocol.md)).
+>
+> Documentation :
+> - [phase 1](docs/phase1.md) : données ;
+> - [phase 2](docs/phase2.md) : baseline ;
+> - [phase 3](docs/phase3.md) et son [protocole](docs/phase3_protocol.md) : comparaison des modèles ;
+> - [phase 6](docs/phase6.md) : Grad-CAM ;
+> - [application](docs/application.md) : inférence, API FastAPI, interface React.
 
 ## Principe de conformité
 
 Le modèle produit une **prédiction** (classe + score de confiance). Ce n'est **pas** une
 décision de conformité : le statut final d'une pièce est attribué ou validé par un
-opérateur qualité. L'application distinguera toujours :
+opérateur qualité. L'application distingue toujours :
 `prédiction du modèle` ≠ `statut de conformité validé`.
 
 ## Structure
@@ -23,25 +36,25 @@ projet/
 │   ├── ivai/
 │   │   ├── config.py          # chemins + chargement de configs/data.yaml
 │   │   ├── data/              # téléchargement, index, doublons, split, vérifications
-│   │   ├── models/            # (phase 3-4) custom_cnn, resnet50, mobilenetv2
-│   │   ├── training/          # (phase 5)
-│   │   ├── evaluation/        # (phase 5-6) métriques, comparaison expérimentale
-│   │   ├── explainability/    # (phase 6) Grad-CAM
-│   │   └── inference/         # (phase 9) prédicteur partagé avec le backend
-│   ├── configs/data.yaml      # source, MD5, classes, seed, ratios, seuils doublons
-│   ├── scripts/               # check_env, download_data, prepare_splits, verify_splits
+│   │   ├── models/            # custom_cnn, resnet50, mobilenetv2 (+ registre)
+│   │   ├── training/          # boucle d'entraînement (AMP, early stopping, déterminisme)
+│   │   ├── evaluation/        # métriques, calibration, statistiques appariées, benchmark
+│   │   ├── explainability/    # Grad-CAM
+│   │   └── inference/         # prédicteur partagé avec le backend
+│   ├── configs/               # data.yaml + une configuration par modèle
+│   ├── scripts/               # données, entraînement, comparaison, benchmark, Grad-CAM, évaluation finale
 │   ├── notebooks/01_eda.ipynb # exploration des données
 │   ├── datasets/
 │   │   ├── raw/               # (non versionné) archive + images extraites
 │   │   ├── processed/         # (non versionné) train/val/test/<classe>/
 │   │   └── splits/            # (versionné) CSV du split + index + métadonnées
-│   ├── reports/figures/       # figures de l'EDA
+│   ├── reports/               # résultats versionnés (runs, comparaisons, figures)
 │   ├── tests/                 # pytest
 │   ├── requirements.txt
 │   └── pyproject.toml
-├── backend/                   # (phase 7) FastAPI
-├── frontend/                  # (phase 8) React + TypeScript
-├── artifacts/models/          # (phase 5) poids entraînés (non versionnés)
+├── backend/                   # API FastAPI (SQLite par défaut, PostgreSQL possible)
+├── frontend/                  # interface React + TypeScript (Vite)
+├── artifacts/models/          # poids entraînés (non versionnés)
 └── docs/
 ```
 
@@ -65,6 +78,20 @@ jupyter lab notebooks/01_eda.ipynb
 ```
 
 Le détail et l'explication de chaque commande sont dans [docs/phase1.md](docs/phase1.md).
+
+## Lancer l'application
+
+Il faut que les checkpoints soient présents dans `artifacts/models/` (ils ne sont pas versionnés : les
+recréer avec `scripts/train.py`, voir [docs/phase3.md](docs/phase3.md)).
+
+```powershell
+pip install -r backend/requirements.txt
+uvicorn backend.app.main:app --port 8000      # API : http://localhost:8000/docs
+
+cd frontend; npm install; npm run dev          # interface : http://localhost:5173
+```
+
+Détails, routes et limites : [docs/application.md](docs/application.md).
 
 ## Dataset
 
