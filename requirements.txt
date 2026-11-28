@@ -1,0 +1,6 @@
+# Industrial Vision AI - all Python dependencies (Python 3.12).
+# 1) PyTorch with CUDA 13.0 (CPU-only works too: drop the index URL):
+#    pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+# 2) then:  pip install -r requirements.txt && pip install -e ai-engine
+-r ai-engine/requirements.txt
+-r backend/requirements.txt

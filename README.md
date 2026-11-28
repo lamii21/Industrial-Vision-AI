@@ -82,16 +82,33 @@ Le détail et l'explication de chaque commande sont dans [docs/phase1.md](docs/p
 ## Lancer l'application
 
 Il faut que les checkpoints soient présents dans `artifacts/models/` (ils ne sont pas versionnés : les
-recréer avec `scripts/train.py`, voir [docs/phase3.md](docs/phase3.md)).
+recréer avec `scripts/train.py`, voir [docs/phase3.md](docs/phase3.md)). Toutes les dépendances Python :
+`pip install -r requirements.txt` (après PyTorch, voir plus haut).
+
+**Inférence temps réel en ligne de commande (`app.py`, depuis la racine) :**
 
 ```powershell
-pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --port 8000      # API : http://localhost:8000/docs
+python app.py image chemin\image.jpg                   # une image : classe, probabilités, latence
+python app.py image chemin\image.jpg --gradcam sortie  # + carte Grad-CAM en PNG
+python app.py folder chemin\dossier --csv preds.csv    # toutes les images d'un dossier
+python app.py watch chemin\dossier_ligne               # traite chaque nouvelle image déposée (Ctrl+C)
+```
 
-cd frontend; npm install; npm run dev          # interface : http://localhost:5173
+Options : `--device cuda`, `--threads 4` (par défaut), `--model-run <dossier de run>`. Environ 40 ms par
+image sur CPU, décodage compris.
+
+**Application web :**
+
+```powershell
+python app.py serve                             # API : http://localhost:8000/docs
+cd frontend; npm install; npm run dev           # interface : http://localhost:5173
 ```
 
 Détails, routes et limites : [docs/application.md](docs/application.md).
+
+## Livrables
+
+Rapport écrit, présentation orale, fiche expérimentale et captures : [livrables/](livrables/README.md).
 
 ## Dataset
 
