@@ -36,9 +36,13 @@ logs/
 tmp/
 *.tmp
 
-# ---- Frontend (later phases) --------------------------------------------
+# ---- Frontend -----------------------------------------------------------
 node_modules/
 dist/
+*.tsbuildinfo
+
+# ---- Backend runtime data (database, uploaded images) --------------------
+backend/data/
 
 # ---- Editors / OS -------------------------------------------------------
 .vscode/
