@@ -9,6 +9,7 @@ $py = Join-Path $root ".venv\Scripts\python.exe"
 
 & $py livrables\src\export_data.py          # numbers from ai-engine\reports (+ test results if available)
 & $py livrables\src\make_figures.py         # diagrams
+& $py livrables\src\write_phase_final.py    # docs\phase_final.md (only once the final test evaluation has run)
 Push-Location livrables\src
 if (-not (Test-Path node_modules)) { npm install }
 node build_report.js

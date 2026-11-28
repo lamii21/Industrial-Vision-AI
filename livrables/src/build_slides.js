@@ -225,6 +225,20 @@ text(s, "Énergie de la carte dans les boîtes NEU-DET", { x: 8.9, y: 1.5, w: 3.
 text(s, `Hasard (surface des boîtes) : ${fr(CAM.custom_cnn.mean_box_area, 2)}`, { x: 8.9, y: 5.55, w: 3.9, h: 0.4, fontSize: 14, color: "6B7A8F" });
 s.addNotes("Pour l'interprétabilité, nous utilisons Grad-CAM. Nous l'avons vérifié par deux tests : il retrouve exactement CAM dans le cas où la théorie le prévoit, et les cartes changent quand on randomise les poids. Nous l'avons aussi évalué avec les boîtes de NEU-DET : environ la moitié de l'énergie tombe dans les boîtes, qui couvrent 41 % de l'image. Sur l'image ambiguë, on voit que le CNN regarde bien la rayure, mais la prend pour une inclusion.");
 
+// ======================================================================= 11b. final test (only once it has run)
+if (data.test) {
+  const T = data.test, dep = T.deployed_model, sm = T.summary;
+  s = content("Résultats", "Évaluation finale : le test, utilisé une seule fois");
+  stat(s, 0.6, 1.5, 4.0, `${fr(100 * dep.accuracy, 2)} %`, `accuracy du modèle déployé (${dep.n_errors} erreur(s) sur 270)`);
+  stat(s, 4.9, 1.5, 4.0, `[${fr(100 * dep.error_rate_ci95[0], 1)} ; ${fr(100 * dep.error_rate_ci95[1], 1)}] %`, "taux d'erreur, intervalle de confiance à 95 %", "6B7A8F");
+  s.addTable([[{ text: "Modèle", options: { bold: true, fill: { color: HEX.light } } }, { text: "Test (3 graines)", options: { bold: true, fill: { color: HEX.light } } }, { text: "Validation", options: { bold: true, fill: { color: HEX.light } } }],
+    ...["custom_cnn", "resnet50_ft", "mobilenetv2_ft"].map((k) => [["CNN personnalisé", "ResNet50 (ft)", "MobileNetV2 (ft)"][["custom_cnn", "resnet50_ft", "mobilenetv2_ft"].indexOf(k)],
+      `${fr(100 * sm[k].accuracy.mean, 2)} %`, `${fr(100 * sm[k].val_accuracy.mean, 2)} %`])],
+    { x: 0.6, y: 3.6, w: 8.0, colW: [3.6, 2.2, 2.2], fontSize: 16, color: "1B2430", border: { type: "solid", color: "D5DBE3", pt: 1 }, rowH: 0.5, objectName: name("table") });
+  bulletList(s, ["Protocole gelé et commité avant l'ouverture du test", "Aucune décision revue après l'évaluation", "Tous les résultats rapportés, favorables ou non"], { x: 9.0, y: 3.6, w: 3.8, h: 2.6, fontSize: 16 });
+  s.addNotes("Une fois toutes les décisions gelées, nous avons évalué une seule fois tous les modèles sur les 270 images de test. Le modèle déployé obtient le résultat affiché, avec son intervalle de confiance. Aucune décision n'a été modifiée après cette évaluation.");
+}
+
 // ======================================================================= 12. application
 pres.addSection({ title: "Application et conclusion" });
 s = content("Application et conclusion", "Une application qui garde l'opérateur au centre");

@@ -26,8 +26,21 @@ powershell -ExecutionPolicy Bypass -File livrables\src\build_all.ps1
 Prérequis : l'environnement virtuel du projet, Node.js (`npm install` dans `livrables/src`, une seule
 fois) et Microsoft Word et PowerPoint pour l'export PDF.
 
-## Point en attente
+## Point en attente : l'évaluation finale sur le test
 
-L'évaluation finale sur le jeu de test, à usage unique, n'a pas encore été lancée. Le rapport l'indique
-(section 5.11). Pour la lancer : `cd ai-engine; python scripts/evaluate_test.py --confirm-final-evaluation`,
-puis régénérer les documents.
+L'évaluation sur le jeu de test, à usage unique, n'a pas encore été lancée ; le rapport l'indique en section 5.11.
+Deux commandes, depuis la racine du projet :
+
+```powershell
+cd ai-engine; python scripts/evaluate_test.py --confirm-final-evaluation; cd ..
+powershell -ExecutionPolicy Bypass -File livrables\srcuild_all.ps1
+```
+
+La seconde commande intègre automatiquement les résultats du test :
+- dans le rapport : résumé, section 5.11 et conclusion ;
+- dans la fiche expérimentale ;
+- dans la présentation : une diapositive « Évaluation finale » ;
+- et elle rédige `docs/phase_final.md`.
+
+Ne créez jamais le dossier `ai-engine/reports/test_evaluation/final/` à la main : il sert de verrou, et
+le script refuse de s'exécuter s'il existe déjà.

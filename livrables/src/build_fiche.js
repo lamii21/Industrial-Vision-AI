@@ -82,7 +82,8 @@ function testPart() {
     ...table([["Configuration", "Accuracy test", "Erreurs", "NLL test", "Accuracy val."],
       ...Object.keys(LABEL).map((e) => [LABEL[e], `${fr(sm[e].accuracy.mean, 4)} ± ${fr(sm[e].accuracy.std, 4)}`, sm[e].n_errors.per_seed.map(Math.round).join("/"), small(sm[e].nll.mean), fr(sm[e].val_accuracy.mean, 4)])],
       [4.6, 3.6, 2.2, 2.4, 3.2], { align: ["l", "r", "c", "r", "r"], size: 16, caption: "Test : tous les modèles gelés (moyenne sur 3 graines)." }),
-    ...figure(path.join(L.ROOT, "ai-engine/reports/test_evaluation/final/confusion_deployed.png"), 10, "Modèle déployé : matrice de confusion sur le test.", 9.5),
+    ...(require("fs").existsSync(path.join(L.ROOT, "ai-engine/reports/test_evaluation/final/confusion_deployed.png"))
+      ? figure(path.join(L.ROOT, "ai-engine/reports/test_evaluation/final/confusion_deployed.png"), 10, "Modèle déployé : matrice de confusion sur le test.", 9.5) : []),
   ];
 }
 
