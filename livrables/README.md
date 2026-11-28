@@ -33,7 +33,7 @@ Deux commandes, depuis la racine du projet :
 
 ```powershell
 cd ai-engine; python scripts/evaluate_test.py --confirm-final-evaluation; cd ..
-powershell -ExecutionPolicy Bypass -File livrables\srcuild_all.ps1
+powershell -ExecutionPolicy Bypass -File livrables\src\build_all.ps1
 ```
 
 La seconde commande intègre automatiquement les résultats du test :
