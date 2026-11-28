@@ -1,0 +1,107 @@
+{
+  "custom_cnn": {
+    "run": "reports\\experiments\\custom_cnn\\seed_42",
+    "n_images_with_boxes": 270,
+    "n_without_boxes": 0,
+    "mean_energy_in_boxes": 0.5096392610420784,
+    "mean_box_area": 0.4098173148148148,
+    "share_above_area": 0.8851851851851852,
+    "per_class": {
+      "crazing": {
+        "energy_in_boxes": 0.5104316549168693,
+        "box_area": 0.4662838888888889
+      },
+      "inclusion": {
+        "energy_in_boxes": 0.24213066457046403,
+        "box_area": 0.2460433333333334
+      },
+      "patches": {
+        "energy_in_boxes": 0.5844109767013126,
+        "box_area": 0.40780888888888883
+      },
+      "pitted_surface": {
+        "energy_in_boxes": 0.8620701405737136,
+        "box_area": 0.8098372222222222
+      },
+      "rolled-in_scale": {
+        "energy_in_boxes": 0.37806491553783417,
+        "box_area": 0.3489372222222223
+      },
+      "scratches": {
+        "energy_in_boxes": 0.48072721395227647,
+        "box_area": 0.1799933333333333
+      }
+    },
+    "n_errors": 1
+  },
+  "resnet50_ft": {
+    "run": "reports\\experiments\\resnet50_ft\\seed_42",
+    "n_images_with_boxes": 270,
+    "n_without_boxes": 0,
+    "mean_energy_in_boxes": 0.5061395864243861,
+    "mean_box_area": 0.4098173148148148,
+    "share_above_area": 0.9555555555555556,
+    "per_class": {
+      "crazing": {
+        "energy_in_boxes": 0.510116629799207,
+        "box_area": 0.4662838888888889
+      },
+      "inclusion": {
+        "energy_in_boxes": 0.39858922941817176,
+        "box_area": 0.2460433333333334
+      },
+      "patches": {
+        "energy_in_boxes": 0.5683675915002823,
+        "box_area": 0.40780888888888883
+      },
+      "pitted_surface": {
+        "energy_in_boxes": 0.8586984256903331,
+        "box_area": 0.8098372222222222
+      },
+      "rolled-in_scale": {
+        "energy_in_boxes": 0.3989344494210349,
+        "box_area": 0.3489372222222223
+      },
+      "scratches": {
+        "energy_in_boxes": 0.3021311927172873,
+        "box_area": 0.1799933333333333
+      }
+    },
+    "n_errors": 0
+  },
+  "mobilenetv2_ft": {
+    "run": "reports\\experiments\\mobilenetv2_ft\\seed_42",
+    "n_images_with_boxes": 270,
+    "n_without_boxes": 0,
+    "mean_energy_in_boxes": 0.4841955781120945,
+    "mean_box_area": 0.4098173148148148,
+    "share_above_area": 0.9222222222222223,
+    "per_class": {
+      "crazing": {
+        "energy_in_boxes": 0.5222992241382599,
+        "box_area": 0.4662838888888889
+      },
+      "inclusion": {
+        "energy_in_boxes": 0.3091077436175611,
+        "box_area": 0.2460433333333334
+      },
+      "patches": {
+        "energy_in_boxes": 0.5250465989112854,
+        "box_area": 0.40780888888888883
+      },
+      "pitted_surface": {
+        "energy_in_boxes": 0.8581287099255456,
+        "box_area": 0.8098372222222222
+      },
+      "rolled-in_scale": {
+        "energy_in_boxes": 0.4085205448998345,
+        "box_area": 0.3489372222222223
+      },
+      "scratches": {
+        "energy_in_boxes": 0.2820706471800804,
+        "box_area": 0.1799933333333333
+      }
+    },
+    "n_errors": 0
+  }
+}
