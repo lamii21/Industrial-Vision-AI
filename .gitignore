@@ -49,3 +49,6 @@ backend/data/
 .idea/
 Thumbs.db
 .DS_Store
+
+# ---- Deliverables: generated intermediate data -------------------------
+livrables/src/build/

@@ -1,0 +1,15 @@
+{
+  "name": "ivai-livrables",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generators of the report, experimental sheet and slides (see build_all.ps1)",
+  "scripts": {
+    "report": "node build_report.js",
+    "fiche": "node build_fiche.js",
+    "slides": "node build_slides.js"
+  },
+  "dependencies": {
+    "docx": "9.5.0",
+    "pptxgenjs": "3.12.0"
+  }
+}
