@@ -127,6 +127,9 @@ def main() -> int:
     # ---- training -----------------------------------------------------------
     train_cfg = TrainConfig(**{k: v for k, v in tcfg.items() if k in TrainConfig.__dataclass_fields__})
     groups = parameter_groups(model, mcfg, train_cfg.lr, train_cfg.head_lr)
+    # Recorded BEFORE fit: the optimiser mutates these dicts (the scheduler lowers "lr" in place).
+    group_info = None if groups is None else [
+        {"name": g["name"], "lr": g["lr"], "n_params": sum(p.numel() for p in g["params"])} for g in groups]
     with prevent_sleep():
         result = fit(model, train_loader, val_loader, train_cfg, device, ckpt_path, param_groups=groups)
 
@@ -168,8 +171,7 @@ def main() -> int:
         "hyperparameters": {"batch_size": bs, "optimizer": "Adam", "loss": "CrossEntropyLoss",
                             "scheduler": "ReduceLROnPlateau(val_loss)", "selection": "min val_loss",
                             **tcfg, "augment": cfg["data"].get("augment"),
-                            "optimizer_groups": None if groups is None else
-                            [{"name": g["name"], "lr": g["lr"], "n_params": sum(p.numel() for p in g["params"])} for g in groups]},
+                            "optimizer_groups": group_info},
         "seed": args.seed,
         "data": {"train_size": len(train_used), "val_size": len(val_ds), "test_used": False,
                  "input": inp,
