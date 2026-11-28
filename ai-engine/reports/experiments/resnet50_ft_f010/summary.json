@@ -1,0 +1,186 @@
+{
+  "experiment": "resnet50_ft_f010",
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "n_runs": 3,
+  "split": "validation",
+  "std": "sample standard deviation (ddof=1)",
+  "per_seed": [
+    {
+      "seed": 42,
+      "accuracy": 0.9962962962962963,
+      "precision_macro": 0.9963768115942028,
+      "recall_macro": 0.9962962962962963,
+      "f1_macro": 0.9962958389924682,
+      "loss": 0.008830091853936513,
+      "n_errors": 1,
+      "best_epoch": 4,
+      "epochs_run": 12,
+      "stopped_early": true,
+      "train_time_s": 205.07,
+      "acc_multi_defect": 1.0
+    },
+    {
+      "seed": 123,
+      "accuracy": 0.9888888888888889,
+      "precision_macro": 0.9892846130126426,
+      "recall_macro": 0.9888888888888889,
+      "f1_macro": 0.9888847717987922,
+      "loss": 0.03277931963266046,
+      "n_errors": 3,
+      "best_epoch": 14,
+      "epochs_run": 22,
+      "stopped_early": true,
+      "train_time_s": 468.14,
+      "acc_multi_defect": 0.9545454545454546
+    },
+    {
+      "seed": 2026,
+      "accuracy": 1.0,
+      "precision_macro": 1.0,
+      "recall_macro": 1.0,
+      "f1_macro": 1.0,
+      "loss": 0.002167316740033803,
+      "n_errors": 0,
+      "best_epoch": 29,
+      "epochs_run": 37,
+      "stopped_early": true,
+      "train_time_s": 53582.31,
+      "acc_multi_defect": 1.0
+    }
+  ],
+  "mean_std": {
+    "accuracy": {
+      "mean": 0.9950617283950618,
+      "std": 0.005657500857970157
+    },
+    "precision_macro": {
+      "mean": 0.9952204748689484,
+      "std": 0.005450478468798501
+    },
+    "recall_macro": {
+      "mean": 0.9950617283950618,
+      "std": 0.005657500857970157
+    },
+    "f1_macro": {
+      "mean": 0.9950602035970868,
+      "std": 0.005659697042596083
+    },
+    "loss": {
+      "mean": 0.014592242742210257,
+      "std": 0.016098927523874724
+    },
+    "n_errors": {
+      "mean": 1.3333333333333333,
+      "std": 1.5275252316519468
+    },
+    "best_epoch": {
+      "mean": 15.666666666666666,
+      "std": 12.583057392117915
+    },
+    "epochs_run": {
+      "mean": 23.666666666666668,
+      "std": 12.583057392117915
+    },
+    "train_time_s": {
+      "mean": 18085.173333333332,
+      "std": 30741.703516643858
+    },
+    "acc_multi_defect": {
+      "mean": 0.9848484848484849,
+      "std": 0.026243194054073875
+    }
+  },
+  "per_class": {
+    "crazing": {
+      "precision_mean": 1.0,
+      "recall_mean": 0.9925925925925926,
+      "f1_mean": 0.99625468164794,
+      "f1_std": 0.006487081676287945
+    },
+    "inclusion": {
+      "precision_mean": 0.9927536231884058,
+      "recall_mean": 0.9851851851851853,
+      "f1_mean": 0.9887612387612389,
+      "f1_std": 0.01136569455842432
+    },
+    "patches": {
+      "precision_mean": 0.9927536231884058,
+      "recall_mean": 1.0,
+      "f1_mean": 0.9963369963369964,
+      "f1_std": 0.006344508452633227
+    },
+    "pitted_surface": {
+      "precision_mean": 0.9858156028368795,
+      "recall_mean": 1.0,
+      "f1_mean": 0.9927536231884058,
+      "f1_std": 0.012551092808470117
+    },
+    "rolled-in_scale": {
+      "precision_mean": 1.0,
+      "recall_mean": 1.0,
+      "f1_mean": 1.0,
+      "f1_std": 0.0
+    },
+    "scratches": {
+      "precision_mean": 1.0,
+      "recall_mean": 0.9925925925925926,
+      "f1_mean": 0.99625468164794,
+      "f1_std": 0.006487081676287945
+    }
+  },
+  "confusion_matrix_sum": [
+    [
+      134,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      133,
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      135,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      135,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      135,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      134
+    ]
+  ],
+  "parameters": 23520326
+}

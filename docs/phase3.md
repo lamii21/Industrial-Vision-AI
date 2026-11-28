@@ -180,6 +180,117 @@ Aucun écart à ce stade. Précisions d'implémentation, qui n'entrent pas en co
 - Accuracy 0,9963 et perte de validation 0,024517, identiques.
 - Seuls diffèrent les métadonnées (date, chemins, champs `data.input` et `steps_per_epoch` ajoutés en phase 3) et le temps d'exécution : 311 s contre 283 s, sur batterie.
 
-## 7. Résultats
+## 7. Résultats (validation, étape 4)
 
-À compléter après l'étape 4.
+> Toutes les valeurs viennent de la **validation** (270 images). Elles servent à comparer et à décider. Elles
+> ne mesurent pas la généralisation : voir le biais de sélection (protocole §12) et l'évaluation finale
+> sur le test ([phase_final.md](phase_final.md)).
+
+**Déroulé.**
+- 42 runs entraînés du 17 au 18/11/2026, tous terminés, sans échec ni run partiel.
+- E4 (benchmark) mesuré sur secteur.
+- Fichiers détaillés :
+  - `reports/comparison/phase3/` (`comparison.md`, figures) ;
+  - `reports/benchmarks/phase3/` ;
+  - `reports/robustness/phase3/`.
+
+### 7.1 E1 : comparaison à 100 % du train
+
+| Modèle | Accuracy | Erreurs par graine | NLL | Latence CPU (batch 1) | Taille fp32 |
+|---|---|---|---|---|---|
+| `custom_cnn` (phase 2) | 0,9951 ± 0,0021 | 1 / 1 / 2 | 0,0251 | **21,5 ms** | **1,5 Mo** |
+| `resnet50_ft` | 1,0000 | 0 / 0 / 0 | 0,0003 | 110,7 ms | 89,9 Mo |
+| `mobilenetv2_ft` | 1,0000 | 0 / 0 / 0 | **0,0002** | 26,2 ms | 8,6 Mo |
+
+**Comparaisons appariées des NLL (§10.2).**
+
+| Paire (A vs B) | d_s par graine | IC 95 % bootstrap | Verdict |
+|---|---|---|---|
+| `custom_cnn` vs `resnet50_ft` | +0,024 / +0,023 / +0,028 | [+0,010 ; +0,050] | B nettement meilleur |
+| `custom_cnn` vs `mobilenetv2_ft` | +0,024 / +0,022 / +0,028 | [+0,010 ; +0,051] | B nettement meilleur |
+| `resnet50_ft` vs `mobilenetv2_ft` | +0,0002 / −0,0004 / +0,0003 | [−0,0001 ; +0,0002] | proches |
+
+McNemar ne détecte aucune différence en accuracy (p ≥ 0,5) : avec 0 à 2 erreurs sur 270 images, la
+résolution est insuffisante (§11). C'est la raison pour laquelle la NLL est le critère.
+
+### 7.2 Sélection du modèle par défaut (règle figée, §10)
+
+1. **Éligibilité** : les 3 candidats. Le minimum d'erreurs moyen est 0, la marge de 2 est respectée par
+   tous, et le rappel moyen par classe est ≥ 0,95 partout (au plus bas, 0,970 pour `custom_cnn`).
+2. **NLL appariée** : `custom_cnn` est dominé par les deux modèles préentraînés. `resnet50_ft` et
+   `mobilenetv2_ft` sont proches.
+3. **Non dominés** : `resnet50_ft` et `mobilenetv2_ft`.
+4. **Coût** : latence CPU de 26,2 ms contre 110,7 ms, soit un écart de 76 %, bien au-delà du seuil de 5 %.
+
+**Modèle par défaut : `mobilenetv2_ft`** (MobileNetV2 préentraîné ImageNet, réentraîné en entier).
+- Checkpoint déployé : graine 42, fixée a priori ([phase_final_protocol.md](phase_final_protocol.md)).
+- Le CNN personnalisé reste 18 % plus rapide sur CPU et 6 fois plus léger. Mais la règle place la qualité
+  probabiliste avant le coût, et son écart de NLL avec les modèles préentraînés est net et répété sur les
+  3 graines.
+
+### 7.3 E2 : ablation du préentraînement
+
+| Comparaison | d_s par graine | IC 95 % | Verdict |
+|---|---|---|---|
+| `mobilenetv2_ft` vs `mobilenetv2_scratch` | −0,006 / −0,019 / −0,009 | [−0,018 ; −0,006] | préentraîné nettement meilleur |
+| `resnet50_ft` vs `resnet50_probe` | −0,003 / −0,003 / −0,003 | [−0,005 ; −0,001] | fine-tuning complet nettement meilleur |
+| `mobilenetv2_ft` vs `mobilenetv2_probe` | −0,007 / −0,006 / −0,007 | [−0,014 ; −0,002] | fine-tuning complet nettement meilleur |
+
+- **Le préentraînement ImageNet aide**, même sur ces images en niveaux de gris très différentes d'ImageNet.
+  MobileNetV2 depuis zéro atteint presque la même accuracy (0,9988), mais avec une NLL 50 fois plus élevée
+  et une convergence plus lente (meilleure époque autour de 40, contre autour de 9).
+- **Les caractéristiques ImageNet sont déjà très séparables** : une simple sonde linéaire sur ResNet50 fait
+  0 erreur. Réentraîner tout le réseau améliore encore la confiance.
+
+### 7.4 E3 : efficacité en données (accuracy moyenne, NLL entre parenthèses)
+
+| Fraction du train | `custom_cnn` | `resnet50_ft` | `mobilenetv2_ft` |
+|---|---|---|---|
+| 10 % (126 images) | 0,980 (0,083) | 0,995 (0,015) | **0,999 (0,006)** |
+| 25 % (312 images) | 0,995 (0,026) | **1,000 (0,002)** | 0,999 (0,006) |
+| 50 % (630 images) | 0,996 (0,022) | 1,000 (0,001) | 1,000 (0,001) |
+| 100 % (1 260 images) | 0,995 (0,025) | 1,000 (0,000) | 1,000 (0,000) |
+
+- Avec 10 % des données, MobileNetV2 préentraîné fait mieux que le CNN personnalisé avec 100 %.
+- Le CNN personnalisé plafonne dès 25 % : il est limité par sa capacité, pas par le volume de données.
+
+### 7.5 E4 : coût (sur secteur, médiane de 3 répétitions dans un ordre alterné)
+
+| Modèle | Paramètres | GMAC | CPU batch 1 | CPU batch 32 | GPU batch 1 | GPU AMP batch 32 |
+|---|---|---|---|---|---|---|
+| `custom_cnn` | 0,39 M | 0,56 | 21,5 ms | 748 ms | 1,7 ms | 10,3 ms |
+| `resnet50_ft` | 23,5 M | 3,50 | 110,7 ms | 3 031 ms | 15,8 ms | 49,4 ms |
+| `mobilenetv2_ft` | 2,2 M | 0,26 | 26,2 ms | 544 ms | 13,4 ms | 18,5 ms |
+
+- MobileNetV2 fait moins de MAC que le CNN personnalisé, mais il est un peu plus lent au batch 1 : ses
+  convolutions séparables sont moins efficaces par opération sur CPU.
+- Au batch 32, MobileNetV2 est le plus rapide.
+
+### 7.6 E5 : robustesse (complémentaire, descriptive, accuracy moyenne)
+
+| Perturbation | `custom_cnn` | `resnet50_ft` | `mobilenetv2_ft` |
+|---|---|---|---|
+| Luminosité ×0,6 / ×1,4 | 0,974 / 0,944 | 1,000 / 0,979 | 0,999 / 0,989 |
+| Contraste ×0,6 / ×1,4 | 0,958 / 0,988 | 1,000 / 1,000 | 0,999 / 1,000 |
+| Bruit gaussien σ = 0,02 / 0,05 | 0,698 / 0,422 | 0,932 / 0,706 | 0,949 / 0,701 |
+| Flou gaussien σ = 1 / 2 | 0,548 / 0,298 | 0,578 / 0,605 | 0,536 / 0,496 |
+| JPEG qualité 50 / 20 | 0,853 / 0,691 | 0,962 / 0,791 | 0,852 / 0,652 |
+
+- Les modèles préentraînés résistent nettement mieux aux variations photométriques et au bruit.
+- **Les trois modèles s'effondrent sous le flou** : ils s'appuient sur la texture fine. En production,
+  l'acquisition (mise au point, vitesse de défilement) devra être contrôlée, ou le flou ajouté aux
+  augmentations, ce qui demanderait un nouveau protocole.
+
+### 7.7 Calibration (descriptive)
+- ECE de 0,0108 pour `custom_cnn` et de 0,0002 à 0,0003 pour les modèles préentraînés (diagramme dans
+  `reports/comparison/phase3/reliability_diagram.png`).
+- Avec presque toutes les confiances au-dessus de 0,99, ces valeurs sont dans le bruit d'un modèle
+  parfaitement calibré (§11.4). Elles ne permettent pas de conclusion fine.
+
+### 7.8 Problèmes rencontrés
+
+| Problème | Analyse | Traitement |
+|---|---|---|
+| 3 runs interrompus par une mise en veille sur batterie (`mobilenetv2_scratch` graine 42, `resnet50_ft_f010` graine 2026, `mobilenetv2_ft_f010` graine 2026) | Les temps d'entraînement de ces runs sont faux (jusqu'à 53 595 s) | Relancés sur secteur avec le tag `recheck` : **identiques au bit près** à l'original (historique, prédictions, poids). Les résultats sont valides. Les temps ne servent à aucune décision. |
+| `run.json` → `hyperparameters.optimizer_groups.lr` contient le taux **final** et non le taux initial | L'optimiseur modifie en place les dictionnaires de groupes passés à Adam | Défaut de métadonnées seulement. L'entraînement est correct, et `history.csv` (colonnes `lr_backbone` et `lr_head`) fait foi : 1e-4 et 1e-3 à l'époque 1. `train.py` est corrigé pour les runs futurs. Les `run.json` existants ne sont pas modifiés. |
+| Validation saturée (0 erreur pour plusieurs modèles) | Attendu (§11) | La décision repose sur la NLL appariée, puis sur la latence, comme prévu par la règle. |
