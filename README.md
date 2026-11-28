@@ -4,22 +4,21 @@ Plateforme de classification automatique des défauts de surface sur des tôles 
 (dataset **NEU-CLS**), avec CNN personnalisé, ResNet50 et MobileNetV2, interprétabilité
 Grad-CAM et application web (FastAPI + React).
 
-> **Statut : phases 1 à 9 réalisées** (seule reste l'évaluation finale unique sur le test).
+> **Statut : projet terminé** (phases 1 à 9 et évaluation finale unique sur le jeu de test).
 >
 > - **Modèle par défaut : MobileNetV2 préentraîné ImageNet et réentraîné en entier** (`mobilenetv2_ft`),
->   choisi par une règle de sélection figée avant les résultats.
->   - Validation : 0 erreur sur 270 images pour les 3 graines.
->   - Latence CPU : 26 ms par image.
-> - Le CNN personnalisé (baseline) obtient 0,9951 ± 0,0021 en validation.
-> - Les chiffres de validation servent à **décider**. La performance en généralisation sera mesurée **une
->   seule fois** sur le jeu de test ([docs/phase_final_protocol.md](docs/phase_final_protocol.md)).
+>   choisi par une règle de sélection figée avant les résultats ; 26 ms par image sur CPU.
+> - **Test (270 images, utilisé une seule fois) : 0 erreur pour le modèle déployé** (accuracy 1,0000 ;
+>   taux d'erreur dans [0 ; 1,36 %] à 95 %). Le CNN personnalisé (baseline) obtient 0,9951 ± 0,0043.
+> - Détails : [docs/phase_final.md](docs/phase_final.md) et [docs/phase_final_protocol.md](docs/phase_final_protocol.md).
 >
 > Documentation :
 > - [phase 1](docs/phase1.md) : données ;
 > - [phase 2](docs/phase2.md) : baseline ;
 > - [phase 3](docs/phase3.md) et son [protocole](docs/phase3_protocol.md) : comparaison des modèles ;
 > - [phase 6](docs/phase6.md) : Grad-CAM ;
-> - [application](docs/application.md) : inférence, API FastAPI, interface React.
+> - [application](docs/application.md) : inférence, API FastAPI, interface React ;
+> - [évaluation finale](docs/phase_final.md) : résultats sur le jeu de test.
 
 ## Principe de conformité
 
