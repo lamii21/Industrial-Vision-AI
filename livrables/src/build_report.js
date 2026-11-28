@@ -280,6 +280,19 @@ function testSection() {
     [5, 3.4, 2.8, 2.3, 2.7], { align: ["l", "r", "c", "r", "r"], caption: "Évaluation finale unique sur le test (moyenne sur 3 graines)." }));
   if (require("fs").existsSync(path.join(L.ROOT, "ai-engine/reports/test_evaluation/final/confusion_deployed.png")))
     out.push(...figure("ai-engine/reports/test_evaluation/final/confusion_deployed.png", 9.5, "Matrice de confusion du modèle déployé sur le test."));
+  // interpretation computed from the results (no hand-typed numbers)
+  const gap = Object.keys(NAME).map((e) => sm[e].val_accuracy.mean - sm[e].accuracy.mean);
+  const meanGap = gap.reduce((a, b) => a + b, 0) / gap.length;
+  const rn = sm.resnet50_ft.nll.mean, mn = sm.mobilenetv2_ft.nll.mean, cn = sm.custom_cnn.nll.mean;
+  const worstE3 = Object.keys(sm).filter((e) => e.includes("_f0")).map((e) => [e, Math.max(...sm[e].n_errors.per_seed)]).sort((a, b) => b[1] - a[1])[0];
+  out.push(H3("Lecture des résultats"));
+  out.push(...bullets([
+    `**Les conclusions de la validation se confirment.** Les deux modèles préentraînés réentraînés en entier ne font aucune erreur sur les trois graines ; le CNN personnalisé obtient ${fr(sm.custom_cnn.accuracy.mean, 4)}, comme en validation. L'écart moyen entre validation et test, sur les six configurations à 100 %, est de ${fr(100 * meanGap, 2)} point : le biais de sélection est faible sur ce dataset.`,
+    `**L'écart de qualité probabiliste persiste** : NLL de ${fr(cn, 4)} pour le CNN contre ${fr(rn, 4)} (ResNet50) et ${fr(mn, 4)} (MobileNetV2).`,
+    `**Point à signaler honnêtement :** sur le test, la NLL de ResNet50 est ${rn < mn ? "plus faible" : "plus élevée"} que celle de MobileNetV2, alors que les deux étaient jugés proches en validation. Les deux restent sans erreur et très loin du CNN. Conformément au protocole, le choix de MobileNetV2, fondé sur la latence, n'est pas revu.`,
+    `**Avec peu de données, la variabilité augmente** : jusqu'à ${worstE3[1]} erreurs pour une graine (${NAME[worstE3[0].slice(0, -5)]}, ${Number(worstE3[0].slice(-3))} % du train). Trois graines sont un minimum pour ces régimes.`,
+    "Ces chiffres estiment la performance **sur NEU-CLS** ; ils ne garantissent pas la performance sur une autre ligne de production.",
+  ]));
   out.push(P("Conformément au protocole, aucune décision n'a été revue après cette évaluation, et tous les résultats sont rapportés."));
   return out;
 }

@@ -75,7 +75,20 @@ def main() -> int:
            "| Paire et graine | A juste / B faux | A faux / B juste | p |", "|---|---|---|---|"]
     for k, v in r["mcnemar_e1"].items():
         md.append(f"| {k} | {v['a_right_b_wrong']} | {v['a_wrong_b_right']} | {v['p_value']:.3g} |")
+    full = [e for e in sm if "_f0" not in e]
+    gap = sum(sm[e]["val_accuracy"]["mean"] - sm[e]["accuracy"]["mean"] for e in full) / len(full)
+    rn, mn, cn = (sm[e]["nll"]["mean"] for e in ("resnet50_ft", "mobilenetv2_ft", "custom_cnn"))
+    worst = max((e for e in sm if "_f0" in e), key=lambda e: max(sm[e]["n_errors"]["per_seed"]))
     md += ["", "## 4. Lecture", "",
+           f"- **Les conclusions de la validation se confirment** : les modèles préentraînés réentraînés en entier ne "
+           f"font aucune erreur sur les 3 graines ; le CNN obtient {f(sm['custom_cnn']['accuracy']['mean'])}. Écart moyen "
+           f"validation - test sur les 6 configurations à 100 % : {f(100 * gap, 2)} point.",
+           f"- **L'écart de NLL persiste** : {f(cn)} pour le CNN contre {f(rn)} (ResNet50 ft) et {f(mn)} (MobileNetV2 ft).",
+           f"- **À signaler** : sur le test, la NLL de ResNet50 est {'plus faible' if rn < mn else 'plus élevée'} que celle de "
+           "MobileNetV2, jugés proches en validation. Le choix de MobileNetV2 (départagé par la latence) n'est pas revu, "
+           "conformément au protocole.",
+           f"- **Petites fractions** : variabilité plus forte (jusqu'à {round(max(sm[worst]['n_errors']['per_seed']))} erreurs "
+           f"pour une graine de {label(worst)}).",
            f"- Avec {n} images, une erreur vaut {f(100 / n, 2)} point d'accuracy : un écart de 1 ou 2 images entre "
            "modèles n'est pas interprétable (protocole §11).",
            "- Les valeurs de validation étaient biaisées à la hausse (choix du checkpoint, du nombre d'époques et du "
