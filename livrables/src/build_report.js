@@ -4,7 +4,7 @@ const L = require("./lib");
 const { d, P, H1, H2, H3, bullets, numbered, code, callout, figure, table, fr, pct, int } = L;
 const data = require("./build/data.json");
 
-const S = data.summaries, LAT = data.latency, R = data.robustness, CAM = data.gradcam;
+const S = data.summaries, LAT = data.latency, R = data.robustness, CAM = data.gradcam, LOC = data.localization;
 const NAME = {
   custom_cnn: "CNN personnalisé", resnet50_ft: "ResNet50 (fine-tuning)", mobilenetv2_ft: "MobileNetV2 (fine-tuning)",
   mobilenetv2_scratch: "MobileNetV2 (depuis zéro)", resnet50_probe: "ResNet50 (sonde linéaire)", mobilenetv2_probe: "MobileNetV2 (sonde linéaire)",
@@ -36,7 +36,7 @@ const abstract = [
   P("La comparaison suit un **protocole expérimental écrit et gelé avant les résultats** : cinq expériences (comparaison à 100 % des données, ablation du préentraînement, efficacité en données, coût de déploiement, robustesse), trois graines par configuration, 42 entraînements déterministes, et une règle de sélection fixée à l'avance qui privilégie la qualité probabiliste (log-vraisemblance négative, comparée de façon appariée) puis la latence CPU."),
   P(`Sur la validation, le CNN personnalisé atteint ${pct(S.custom_cnn.acc, 2)} d'accuracy pour 0,39 M de paramètres ; les modèles préentraînés atteignent 100 % sur les trois graines, avec une NLL environ cent fois plus faible. La règle désigne **MobileNetV2 réentraîné en entier** comme modèle par défaut (2,2 M de paramètres, ${fr(LAT.mobilenetv2_ft.cpu_fp32_b1, 1)} ms par image sur CPU). Le préentraînement améliore nettement la qualité des probabilités et l'efficacité en données : avec 10 % des images, MobileNetV2 fait mieux que le CNN entraîné sur la totalité. Les trois modèles restent en revanche très sensibles au flou.`),
   ...(TEST ? [P(`**Évaluation finale :** sur le jeu de test (270 images), utilisé une seule fois après le gel de toutes les décisions, le modèle déployé obtient **${fr(TEST.deployed_model.accuracy, 4)}** d'accuracy (${TEST.deployed_model.n_errors} erreur(s) ; intervalle à 95 % du taux d'erreur [${fr(TEST.deployed_model.error_rate_ci95[0], 4)} ; ${fr(TEST.deployed_model.error_rate_ci95[1], 4)}]).`)] : []),
-  P("L'interprétabilité est assurée par Grad-CAM, vérifiée par des tests (équivalence exacte avec CAM, test de randomisation) et évaluée quantitativement grâce aux boîtes de défauts de NEU-DET. Le modèle est intégré dans une application (API FastAPI, interface React, script temps réel `app.py`) qui sépare strictement la **prédiction** du modèle de la **décision de conformité**, réservée à un opérateur qualité."),
+  P("L'interprétabilité est assurée par Grad-CAM, vérifiée par des tests (équivalence exacte avec CAM, test de randomisation) et évaluée quantitativement grâce aux boîtes de défauts de NEU-DET. Le modèle est intégré dans une application (API FastAPI, interface React, script temps réel `app.py` avec caméra), qui localise approximativement les défauts, génère des rapports de contrôle qualité, qui sépare strictement la **prédiction** du modèle de la **décision de conformité**, réservée à un opérateur qualité."),
   P("**Mots-clés :** inspection visuelle industrielle, NEU-CLS, CNN, apprentissage par transfert, MobileNetV2, ResNet50, Grad-CAM, calibration, reproductibilité, FastAPI, React.", { after: 200 }),
 ];
 
@@ -58,14 +58,14 @@ const intro = [
     "établir une référence avec un CNN conçu et justifié couche par couche ;",
     "comparer ce CNN à deux architectures préentraînées (ResNet50, MobileNetV2) selon un protocole fixé avant les résultats, en mesurant aussi le coût, l'efficacité en données et la robustesse ;",
     "rendre les prédictions interprétables (Grad-CAM) et vérifier que cette interprétation est fiable ;",
-    "livrer une application : inférence temps réel en ligne de commande, API REST et interface web, avec une traçabilité des décisions.",
+    "livrer une application : import d'images ou caméra, inférence temps réel, localisation des défauts, rapports de contrôle qualité, avec une traçabilité des décisions.",
   ]),
+  ...figure("livrables/figures/diagram_pipeline.png", 16.5, "Démarche du projet. Toutes les décisions sont prises sur la validation ; le test n'est utilisé qu'une fois, après le gel de toutes les décisions."),
   H2("1.3 Principe directeur : prédiction ≠ décision"),
   callout("Le modèle produit une **prédiction** (classe et probabilités). Il ne prend jamais la décision de conformité d'une pièce : ce statut est attribué par un opérateur qualité, qui peut confirmer ou corriger la classe. Ce principe structure l'application et la section éthique."),
   H2("1.4 Contributions et plan"),
-  P("Nos contributions principales sont : une préparation des données contrôlée par 8 tests anti-fuite ; un protocole expérimental gelé, avec une règle de décision appariée qui combine la variabilité due aux images et celle due à l'entraînement ; 42 entraînements reproductibles au bit près ; une évaluation quantitative de Grad-CAM grâce aux boîtes NEU-DET ; et une application complète testée (146 tests du moteur, 6 tests de l'API, 6 tests de l'interface)."),
+  P("Nos contributions principales sont : une préparation des données contrôlée par 8 tests anti-fuite ; un protocole expérimental gelé, avec une règle de décision appariée qui combine la variabilité due aux images et celle due à l'entraînement ; 42 entraînements reproductibles au bit près ; une évaluation quantitative de Grad-CAM grâce aux boîtes NEU-DET ; et une application complète testée (150 tests du moteur, 11 tests de l'API et de `app.py`, 8 tests de l'interface), avec caméra en temps réel, localisation approximative des défauts et rapports de contrôle qualité."),
   P("La section 2 présente une courte revue de littérature. La section 3 décrit les données et leur préparation, la section 4 la méthode, la section 5 les résultats. Les sections 6 à 8 discutent les résultats, les limites et les enjeux éthiques ; la section 9 conclut."),
-  ...figure("livrables/figures/diagram_pipeline.png", 16.5, "Démarche du projet. Toutes les décisions sont prises sur la validation ; le test n'est utilisé qu'une fois, après le gel de toutes les décisions."),
 ];
 
 // ---------------------------------------------------------------- 2. Literature
@@ -85,7 +85,7 @@ const litt = [
 
 // ---------------------------------------------------------------- 3. Data
 const dataSec = [
-  H1("3. Données et prétraitement"),
+  H1("3. Données et prétraitement", false),
   H2("3.1 Le dataset NEU-CLS"),
   P("NEU-CLS contient **1 800 images de 200 × 200 pixels**, en niveaux de gris, réparties en **six classes de 300 images** : craquelures (crazing), inclusions, taches (patches), surface piquée (pitted surface), calamine incrustée (rolled-in scale) et rayures (scratches). Nous utilisons le miroir Figshare (licence CC BY 4.0), téléchargeable par script et vérifié par somme MD5. L'étiquette est donnée par le nom de fichier ; les boîtes YOLO de NEU-DET fournies avec le miroir servent de contrôle croisé et à l'évaluation de Grad-CAM."),
   ...figure(FIG("figures/fig02_samples_per_class.png"), 15.5, "Exemples d'images de chaque classe (dataset NEU-CLS)."),
@@ -179,7 +179,8 @@ const method = [
   H2("4.5 Interprétabilité : Grad-CAM"),
   P("Grad-CAM calcule, pour la classe c, un poids αₖ égal à la moyenne spatiale du gradient du logit de c par rapport à la carte de caractéristiques Aₖ de la dernière couche convolutive, puis la carte ReLU(Σₖ αₖ Aₖ), interpolée à 200 × 200. Nous avons vérifié l'implémentation par deux tests : avec une tête « GAP + linéaire », Grad-CAM se réduit exactement à CAM (αₖ = w_ck / (h·w)), ce que le test confirme à 1e-5 près ; et les cartes d'un modèle entraîné sont décorrélées de celles du même réseau à poids aléatoires (test de randomisation d'Adebayo et al.). L'évaluation quantitative mesure la part de l'énergie de la carte située dans les boîtes NEU-DET, comparée à la surface de ces boîtes (score d'une carte uniforme)."),
   H2("4.6 Architecture logicielle"),
-  P("Le moteur est un paquet Python (`ivai`) : données, modèles, entraînement, évaluation, interprétabilité et un **prédicteur partagé** utilisé à la fois par les scripts, l'API et `app.py`, ce qui garantit le même prétraitement qu'à l'entraînement. L'API FastAPI enregistre chaque inspection dans une base SQLite (PostgreSQL par simple changement d'URL) ; l'interface React + TypeScript permet l'envoi d'images, l'affichage des probabilités et de Grad-CAM, et la revue par l'opérateur."),
+  P("**Localisation des défauts.** Le classifieur n'a été entraîné qu'avec des étiquettes d'image, sans boîtes. Nous en déduisons une **localisation faiblement supervisée**, selon la procédure de CAM [12] : la carte Grad-CAM est seuillée à 0,5 fois son maximum (seuil fixé a priori), les régions connexes sont extraites, et chacune donne un cadre. La qualité des cadres est mesurée sur la validation par rapport aux boîtes NEU-DET, avec trois indicateurs : le *pointing game* (le maximum de la carte tombe-t-il dans une boîte annotée ?), le recouvrement entre l'union des cadres et l'union des boîtes, et le CorLoc (part des images dont le cadre principal atteint un IoU d'au moins 0,5)."),
+  P("Le moteur est un paquet Python (`ivai`) : données, modèles, entraînement, évaluation, interprétabilité et un **prédicteur partagé** utilisé à la fois par les scripts, l'API et `app.py`, ce qui garantit le même prétraitement qu'à l'entraînement. L'API FastAPI enregistre chaque inspection dans une base SQLite (PostgreSQL par simple changement d'URL) ; l'interface React + TypeScript permet l'envoi d'images, l'affichage des probabilités et de Grad-CAM, et la revue par l'opérateur. Une caméra peut être utilisée depuis l'interface (capture) ou en continu avec `app.py camera`, et l'historique s'exporte en rapport de contrôle qualité (page imprimable ou CSV)."),
   ...figure("livrables/figures/diagram_architecture.png", 15.5, "Architecture de l'application."),
 ];
 
@@ -203,15 +204,13 @@ const results = [
   H2("5.1 CNN personnalisé (référence)"),
   P(`Le CNN atteint **${fr(S.custom_cnn.acc, 4)} ± ${fr(S.custom_cnn.acc_sd, 4)}** d'accuracy (${errs("custom_cnn")} erreurs selon la graine). La configuration à 30 époques plafonnait (meilleure époque = dernière pour 2 graines sur 3) : le passage à 60 époques, décidé sur la validation, a réduit la NLL de 0,040 à 0,025. Les courbes ci-dessous montrent une convergence régulière ; la perte de validation est inférieure à celle du train car ce dernier est évalué avec dropout et augmentations.`),
   ...figure(FIG("figures/custom_cnn/seed_42_curves.png"), 16, "CNN personnalisé, graine 42 : pertes et accuracies d'apprentissage et de validation (trait pointillé : époque retenue)."),
-  P("Les 4 erreurs des 3 graines sont toutes des rayures prédites « inclusion ». L'image `scratches_44`, une rayure verticale très peu contrastée sur fond sombre, est mal classée par les six modèles CNN (30 et 60 époques) : c'est un cas réellement ambigu, que Grad-CAM permet d'expliquer (section 5.9)."),
-  ...figure(FIG("figures/custom_cnn/summary_confusion_val_sum.png"), 9.5, "CNN personnalisé : matrice de confusion de validation cumulée sur les 3 graines."),
+  P("Les 4 erreurs des 3 graines sont toutes des rayures prédites « inclusion ». L'image `scratches_44`, une rayure verticale très peu contrastée sur fond sombre, est mal classée par les six modèles CNN (30 et 60 époques) : c'est un cas réellement ambigu, que Grad-CAM permet d'expliquer (section 5.9). Les matrices de confusion et les courbes de tous les modèles figurent dans la fiche expérimentale."),
   H2("5.2 E1 : comparaison des trois architectures"),
   ...table([["Modèle", "Accuracy", "Erreurs / graine", "NLL", "Brier", "Rappel min."], ...e1rows],
     [4.8, 3.2, 2.5, 1.9, 1.9, 1.9], { align: ["l", "r", "c", "r", "r", "r"], highlight: new Set([3]), caption: "E1 : résultats de validation à 100 % du train (moyenne sur 3 graines)." }),
-  P("Les deux modèles préentraînés ne font **aucune erreur** sur les trois graines. Leur NLL est environ cent fois plus faible que celle du CNN : ils ne sont pas seulement exacts, ils sont aussi beaucoup plus sûrs de leurs bonnes réponses. Le test de McNemar ne détecte aucune différence d'accuracy (p ≥ 0,5) : avec 0 à 2 erreurs sur 270 images, la résolution est insuffisante, ce qui justifie le recours à la NLL."),
+  P("Les deux modèles préentraînés ne font **aucune erreur** sur les trois graines. Leur NLL est environ cent fois plus faible que celle du CNN : ils ne sont pas seulement exacts, ils sont aussi beaucoup plus sûrs de leurs bonnes réponses. Le test de McNemar ne détecte aucune différence d'accuracy (p ≥ 0,5) : avec 0 à 2 erreurs sur 270 images, la résolution est insuffisante, ce qui justifie le recours à la NLL. Les modèles préentraînés convergent aussi beaucoup plus vite : meilleure époque vers 9 pour MobileNetV2, contre plus de 40 pour le CNN (courbes dans la fiche expérimentale)."),
   ...table([["Paire comparée", "d_s par graine (NLL A − B)", "IC 95 % bootstrap", "Verdict"], ...pairRows(pg)],
     [5.6, 4.2, 3.3, 3.1], { align: ["l", "c", "c", "l"], size: 17, caption: "E1 : comparaisons appariées des NLL (règle du protocole)." }),
-  ...figure(FIG("figures/mobilenetv2_ft/summary_val_curves.png"), 16, "MobileNetV2 (fine-tuning) : convergence des 3 graines. La meilleure époque est atteinte vers l'époque 9, contre plus de 40 pour le CNN."),
   H2("5.3 Sélection du modèle par défaut"),
   P(`Étape 1 : les trois candidats sont éligibles (minimum d'erreurs moyen 0, rappels ≥ 0,97). Étape 2 : le CNN est nettement battu en NLL par les deux modèles préentraînés ; ResNet50 et MobileNetV2 sont proches (intervalle [${fr(pg["resnet50_ft vs mobilenetv2_ft"].ci[0], 4)} ; ${fr(pg["resnet50_ft vs mobilenetv2_ft"].ci[1], 4)}]). Étape 3 : restent ResNet50 et MobileNetV2. Étape 4 : latence CPU de ${fr(LAT.mobilenetv2_ft.cpu_fp32_b1, 1)} ms contre ${fr(LAT.resnet50_ft.cpu_fp32_b1, 1)} ms, soit un écart de ${Math.round(100 * (1 - LAT.mobilenetv2_ft.cpu_fp32_b1 / LAT.resnet50_ft.cpu_fp32_b1))} %.`),
   callout(`**Modèle par défaut : MobileNetV2 préentraîné et réentraîné en entier** (2,2 M de paramètres, ${fr(LAT.mobilenetv2_ft.mb, 1)} Mo, ${fr(LAT.mobilenetv2_ft.cpu_fp32_b1, 1)} ms par image sur CPU). Le checkpoint déployé est celui de la graine 42, choisi a priori.`),
@@ -245,14 +244,21 @@ const results = [
     ...["custom_cnn", "resnet50_ft", "mobilenetv2_ft"].map((e) => [NAME[e], fr(CAM[e].mean_energy_in_boxes, 3), fr(CAM[e].mean_box_area, 3), pct(CAM[e].share_above_area, 1)])],
     [5.2, 3.8, 3.4, 3.8], { align: ["l", "r", "r", "r"], caption: "Pointing game par énergie (classe vraie, validation)." }),
   P("Pour les trois modèles, les cartes se concentrent plus que le hasard sur les défauts annotés, pour 88 à 96 % des images. L'écart reste modéré : les défauts texturés couvrent une grande partie de l'image, la carte 7 × 7 des modèles préentraînés déborde des défauts fins, et les boîtes ne sont pas exhaustives. Le CNN personnalisé localise mieux les rayures (0,48 contre 0,28 à 0,30) grâce à sa carte plus fine (12 × 12)."),
-  ...figure(FIG("explainability/phase6/gradcam_examples.png"), 13.5, "Grad-CAM de la classe vraie pour deux images de chaque classe et les trois modèles (graine 42) ; cadres blancs : boîtes NEU-DET.", 22),
+  H3("Localisation des défauts"),
+  ...table([["Modèle", "Pointing game", "Recouvrement (union)", "CorLoc (IoU ≥ 0,5)"],
+    ...["custom_cnn", "resnet50_ft", "mobilenetv2_ft"].map((e) => [NAME[e], pct(LOC[e].pointing_game, 1), fr(LOC[e].union_iou, 3), pct(LOC[e].corloc_iou50, 1)]),
+    ["Référence : hasard / image entière", pct(LOC.custom_cnn.pointing_game_chance, 1), fr(LOC.custom_cnn.baseline_whole_image.union_iou, 3), pct(LOC.custom_cnn.baseline_whole_image.corloc_iou50, 1)]],
+    [5.6, 3.4, 3.8, 3.4], { align: ["l", "r", "r", "r"], caption: "Localisation par cadres Grad-CAM, validation (boîtes NEU-DET)." }),
+  P(`Les modèles **pointent** bien le défaut : le maximum de la carte tombe dans une boîte annotée pour ${pct(LOC.mobilenetv2_ft.pointing_game, 0)} à ${pct(LOC.resnet50_ft.pointing_game, 0)} des images, contre ${pct(LOC.custom_cnn.pointing_game_chance, 0)} au hasard. En revanche, l'**étendue** des cadres reste approximative, à peine meilleure qu'un cadre couvrant toute l'image : la carte est grossière (7 × 7 pour les modèles préentraînés) et NEU-DET découpe souvent un même défaut en plusieurs petites boîtes. Cette localisation est donc présentée dans l'application comme **approximative** ; une localisation précise demanderait un modèle de détection entraîné sur les boîtes (perspective). Une comparaison des cartes des trois modèles, deux images par classe, est disponible dans « docs/phase6.md » (figure « gradcam_examples.png »).`),
+  ...figure(FIG("explainability/localization/localization_examples.png"), 16, "Cadres déduits du Grad-CAM (blanc, pointillés) et boîtes NEU-DET (vert), MobileNetV2, validation."),
   ...figure(FIG("explainability/phase6/gradcam_errors.png"), 15.5, "L'image ambiguë `scratches_44` : le CNN regarde bien la rayure mais la classe en inclusion ; les modèles préentraînés la classent correctement."),
   H2("5.10 Application"),
   P("L'application a été testée de bout en bout avec le modèle par défaut, sur des images de validation. Les captures suivantes montrent les principaux écrans."),
   ...figure("livrables/figures/screens/02_inspection_en_attente.png", 15.5, "Inspection d'une image : Grad-CAM superposé (opacité réglable, classe expliquée au choix), probabilités, et formulaire de revue ; le statut reste « en attente » tant que l'opérateur n'a pas statué."),
   ...figure("livrables/figures/screens/04_historique.png", 15, "Historique : indicateurs, répartition des défauts prédits, inspections avec statut ; une classe corrigée par l'opérateur est signalée."),
-  ...figure("livrables/figures/screens/05_theme_sombre.png", 15, "Inspection revue (non conforme), thème sombre : la prédiction reste affichée telle quelle à côté de la décision tracée de l'opérateur."),
-  P("Le script `app.py` fournit l'inférence temps réel en ligne de commande : une image, un dossier entier (export CSV) ou la **surveillance d'un dossier** dans lequel un système d'acquisition dépose les images de la ligne. Sur CPU (4 threads), la latence médiane mesurée de bout en bout, décodage compris, est d'environ 40 ms par image."),
+  ...figure("livrables/figures/screens/08_rapport_qualite.png", 13, "Rapport de contrôle qualité généré par l'application (page imprimable, aussi exportable en CSV) : indicateurs, défauts prédits et confirmés, corrections de l'opérateur, détail des inspections."),
+  ...figure("livrables/figures/screens/07_camera.png", 11, "Mode caméra de `app.py` : zone de visée, classe prédite, confiance, Grad-CAM et cadre de localisation, FPS et latence."),
+  P("Le script `app.py` fournit l'inférence temps réel en ligne de commande : une image, un dossier entier (export CSV) la **surveillance d'un dossier** dans lequel un système d'acquisition dépose les images de la ligne, ou une **caméra en direct** (figure ci-dessus). Sur CPU (4 threads), la latence médiane mesurée de bout en bout, décodage compris, est d'environ 40 ms par image."),
   ...code([
     "> python app.py image scratches_44.jpg --gradcam sortie/",
     "scratches_44.jpg      scratches        97.37 %     43.2 ms",
@@ -262,6 +268,7 @@ const results = [
     "> python app.py watch dossier_ligne/      # images déposées pendant l'exécution",
     "crazing_105.jpg       crazing         100.00 %     76.8 ms",
     "inclusion_116.jpg     inclusion       100.00 %     26.3 ms",
+    "> python app.py camera                     # caméra : q quitter, g Grad-CAM, s capture",
   ]),
 ];
 
@@ -307,17 +314,18 @@ const discussion = [
   P("ResNet50 et MobileNetV2 sont indiscernables en qualité sur ce jeu de validation ; MobileNetV2 est quatre fois plus rapide sur CPU et dix fois plus léger. Le CNN personnalisé, plus rapide encore, perd sur la qualité probabiliste et sur la robustesse. Dans un contexte industriel où une erreur assurée est plus coûteuse qu'une hésitation, ce choix est cohérent avec la priorité donnée à la NLL."),
   H2("6.3 Apport de la démarche"),
   P("Le gel du protocole avant les résultats, l'appariement des comparaisons et le verrouillage du test évitent les pièges classiques : choisir après coup la métrique favorable, sur-interpréter une différence d'une image, ou estimer la performance sur des données qui ont servi à décider. La reproductibilité au bit près rend chaque chiffre vérifiable. Grad-CAM, vérifié par des tests et évalué quantitativement, transforme une boîte noire en un outil dont l'opérateur peut comprendre les réponses, y compris les erreurs (cas `scratches_44`)."),
-  H1("7. Limites"),
+  H1("7. Limites", false),
   ...bullets([
     "**Résolution statistique** : 270 images de validation et de test ; une erreur vaut 0,37 point, et une différence de 1 ou 2 images n'est pas interprétable. Trois graines donnent une indication de variabilité, pas un intervalle de confiance au sens strict.",
     "**Biais de sélection** : la validation a servi à choisir les checkpoints, le nombre d'époques et le modèle ; ses chiffres sont optimistes.",
-    "**Domaine de validité** : NEU-CLS est un dataset de laboratoire (une seule source, images 200 × 200, six classes, toujours un défaut). Le modèle ne sait pas répondre « pas de défaut » ou « défaut inconnu » ; une image hors domaine recevra quand même l'une des six classes.",
+    "**Domaine de validité** : NEU-CLS est un dataset de laboratoire (une seule source, images 200 × 200, six classes, toujours un défaut, pas de classe « déformation » alors que le sujet en cite). Le modèle ne sait pas répondre « pas de défaut » ou « défaut inconnu » ; une image hors domaine recevra quand même l'une des six classes.",
     "**Robustesse** : forte sensibilité au flou ; les conditions d'acquisition devront être contrôlées.",
     "**Calibration** : trop peu d'erreurs pour évaluer finement la calibration ; aucune recalibration n'a été appliquée.",
-    "**Interprétabilité** : Grad-CAM indique des zones qui augmentent un score, pas un raisonnement ; la carte 7 × 7 est grossière pour les défauts fins.",
+    "**Interprétabilité et localisation** : Grad-CAM indique des zones qui augmentent un score, pas un raisonnement ; la carte 7 × 7 est grossière, si bien que les cadres de localisation pointent le défaut mais restent approximatifs.",
+    "**Caméra** : les images d'une webcam diffèrent des conditions de NEU-CLS (éclairage, échelle, matériau) ; les prédictions y sont indicatives.",
     "**Application** : pas d'authentification des opérateurs, SQLite par défaut, pas de conteneur Docker (Docker n'était pas disponible sur la machine de développement).",
   ]),
-  H1("8. Éthique et responsabilité"),
+  H1("8. Éthique et responsabilité", false),
   H2("8.1 L'humain reste décisionnaire"),
   P("Le système est conçu comme une **aide à la décision**. L'application distingue la prédiction, enregistrée telle quelle et jamais modifiée, et le statut de conformité, que seul un opérateur peut fixer. Une décision est horodatée, attribuée à un opérateur et ne peut pas être écrasée, ce qui assure la traçabilité en cas de litige. Le taux d'accord entre l'opérateur et le modèle est suivi, ce qui permet de détecter une dérive."),
   H2("8.2 Transparence et confiance appropriée"),
@@ -326,14 +334,14 @@ const discussion = [
   P("L'automatisation de l'inspection peut réduire la pénibilité d'une tâche répétitive, mais elle modifie le rôle des opérateurs. Elle doit s'accompagner d'une concertation et d'une formation. En cas d'erreur, la responsabilité ne peut pas être reportée sur le modèle : elle relève de l'organisation qui le déploie, d'où l'importance de la traçabilité, de la documentation des limites et d'une validation sur les données réelles de l'usine avant toute mise en service. Selon l'usage final (par exemple des pièces de sécurité), le cadre européen sur l'intelligence artificielle [22] peut imposer des exigences supplémentaires de gestion des risques et de supervision humaine."),
   H2("8.4 Données et intégrité scientifique"),
   P("Le dataset est public (licence CC BY 4.0) et ne contient aucune donnée personnelle ; ses auteurs sont cités. Les données personnelles de l'application se limitent au nom de l'opérateur. Sur le plan scientifique, tous les résultats sont rapportés, y compris défavorables (sensibilité au flou), et le jeu de test n'est utilisé qu'une fois, ce qui garantit une estimation honnête."),
-  H1("9. Conclusion et perspectives"),
+  H1("9. Conclusion et perspectives", false),
   P("Nous avons construit une chaîne complète d'inspection visuelle, des données à l'application. Un CNN simple suffit à atteindre 99,5 % d'accuracy sur NEU-CLS, mais une comparaison rigoureuse montre que le préentraînement ImageNet apporte des probabilités beaucoup plus fiables, une forte efficacité en données et une meilleure robustesse. Selon une règle fixée à l'avance, **MobileNetV2 réentraîné en entier** offre le meilleur compromis entre qualité et coût, avec environ 26 ms par image sur CPU. Grad-CAM, vérifié et évalué, rend ses réponses interprétables, et l'application garde l'opérateur au centre de la décision." + (TEST ? ` Sur le jeu de test, évalué une seule fois, le modèle déployé atteint ${fr(TEST.deployed_model.accuracy, 4)} d'accuracy (${TEST.deployed_model.n_errors} erreur(s) sur 270).` : "")),
   P("**Perspectives :**"),
   ...bullets([
     "valider le modèle sur des images réelles de l'usine visée, avec un nouveau protocole et un jeu de test indépendant ;",
     "ajouter une classe « pas de défaut » et une détection d'images hors domaine (rejet en cas d'incertitude) ;",
     "renforcer la robustesse au flou (augmentations, contrôle de la mise au point) ;",
-    "passer à la localisation des défauts (détection ou segmentation avec NEU-DET) ;",
+    "obtenir une localisation précise avec un modèle de détection (par exemple YOLO ou Faster R-CNN) entraîné sur les boîtes NEU-DET ;",
     "industrialiser l'application : authentification, PostgreSQL, conteneurs Docker, supervision des dérives.",
   ]),
 ];
@@ -385,9 +393,10 @@ const annex = [
     "python scripts/benchmark_models.py       # E4 (sur secteur)",
     "python scripts/evaluate_robustness.py    # E5",
     "python scripts/explain_models.py         # Grad-CAM + pointing game",
-    "python -m pytest                         # 146 tests",
+    "python -m pytest                         # 150 tests du moteur",
     "cd ..",
     "python app.py image chemin/image.jpg --gradcam sortie/",
+    "python app.py camera                     # caméra en temps réel",
     "python app.py serve                      # API sur http://localhost:8000",
     "cd frontend ; npm install ; npm run dev  # interface sur http://localhost:5173",
   ]),
@@ -406,9 +415,9 @@ const annex = [
   ], [5.2, 11], { caption: "Organisation du dépôt." }),
   ...table([
     ["Suite de tests", "Nombre", "Exemples de vérifications"],
-    ["Moteur IA (pytest)", "146", "absence de fuite, 389 862 paramètres, déterminisme, sous-ensembles emboîtés, métriques recalculées à la main, équivalence Grad-CAM / CAM"],
-    ["API (pytest)", "6", "la prédiction ne fixe jamais le statut, décisions non écrasables, images invalides refusées"],
-    ["Interface (vitest)", "6", "séparation prédiction / statut, revue opérateur, avertissements"],
+    ["Moteur IA (pytest)", "150", "absence de fuite, 389 862 paramètres, déterminisme, sous-ensembles emboîtés, métriques recalculées à la main, équivalence Grad-CAM / CAM, cadres de localisation"],
+    ["API et app.py (pytest)", "11", "la prédiction ne fixe jamais le statut, décisions non écrasables, images invalides refusées, localisation, rapports, mode caméra sur vidéo"],
+    ["Interface (vitest)", "8", "séparation prédiction / statut, revue opérateur, avertissements, cadres de localisation, caméra indisponible"],
   ], [3.8, 1.8, 10.6], { align: ["l", "r", "l"], caption: "Tests automatiques." }),
 ];
 

@@ -41,9 +41,12 @@ navigateur ──► frontend React (Vite, port 5173) ──/api──► backen
 | GET | `/api/inspections?status=&predicted_class=&limit=&offset=` | historique filtrable |
 | GET | `/api/inspections/{id}` | détail |
 | GET | `/api/inspections/{id}/image` | image d'origine |
-| GET | `/api/inspections/{id}/gradcam?class_name=` | carte Grad-CAM (PNG) pour une classe |
+| GET | `/api/inspections/{id}/gradcam?class_name=&boxes=` | carte Grad-CAM (PNG) pour une classe, avec ou sans cadres |
+| GET | `/api/inspections/{id}/localization?class_name=` | cadres de localisation approximative (pixels de l'image 200 × 200) |
 | PUT | `/api/inspections/{id}/review` | décision de l'opérateur (statut, classe confirmée, nom, commentaire) |
 | GET | `/api/stats` | effectifs par statut et par classe, taux d'accord opérateur / modèle |
+| GET | `/api/reports/quality.html?status=&date_from=&date_to=` | rapport de contrôle qualité imprimable (enregistrable en PDF depuis le navigateur) |
+| GET | `/api/reports/quality.csv?status=&date_from=&date_to=` | même rapport en CSV (ouvrable dans Excel) |
 
 - **Documentation interactive** : http://localhost:8000/docs.
 - **Variables d'environnement** : voir `backend/app/config.py`.
@@ -65,8 +68,13 @@ React 18 + TypeScript + Vite, sans bibliothèque d'interface.
 - Avertissements éventuels.
 - Formulaire de revue : défaut constaté, nom de l'opérateur, commentaire, boutons Conforme / Non conforme.
 
+**Caméra.** Le bouton « Utiliser la caméra » (ou le lien direct `#camera`) affiche la webcam avec un carré de visée. « Capturer et analyser » envoie le carré, redimensionné à 200 × 200, comme une image importée.
+
+**Localisation.** Les cadres déduits du Grad-CAM sont superposés à l'image (case à cocher), avec la mention « approximative ».
+
 **Écran « Historique ».**
 - Statistiques et filtre par statut.
+- Boutons « Rapport de contrôle qualité » (page imprimable) et « Exporter en CSV », qui suivent le filtre.
 - Tableau des inspections ; un clic ouvre le détail et la revue si elle est en attente.
 
 **Autres points.**
@@ -78,20 +86,33 @@ React 18 + TypeScript + Vite, sans bibliothèque d'interface.
 ```powershell
 # backend (une fois : pip install -r backend/requirements.txt)
 .\.venv\Scripts\Activate.ps1
-uvicorn backend.app.main:app --port 8000
+uvicorn backend.app.main:app --port 8000      # ou : python app.py serve
 
 # frontend (autre terminal ; une fois : cd frontend; npm install)
 cd frontend
 npm run dev          # http://localhost:5173
 ```
 
+## 5 bis. Inférence temps réel en ligne de commande (`app.py`)
+
+| Commande | Rôle |
+|---|---|
+| `python app.py image <fichier> [--gradcam DIR]` | une image : classe, probabilités, latence, carte Grad-CAM avec cadres |
+| `python app.py folder <dossier> [--csv preds.csv]` | toutes les images d'un dossier |
+| `python app.py watch <dossier>` | traite chaque nouvelle image déposée par le système d'acquisition |
+| `python app.py camera [--source 0]` | caméra en direct : carré de visée, classe, confiance, Grad-CAM et cadres, FPS et latence. Touches : `q` quitter, `g` Grad-CAM, `s` capture |
+| `python app.py camera --source video.mp4 --no-window` | même chose sur un fichier vidéo, sans affichage (tests) |
+
+Sur le CPU (4 threads), le modèle met environ 10 ms par image sans Grad-CAM. Avec Grad-CAM, la caméra de
+développement tourne à environ 18 images par seconde.
+
 ## 6. Tests
 
 | Partie | Commande | Résultat |
 |---|---|---|
-| Moteur IA | `cd ai-engine; python -m pytest` | 146 réussis |
-| Backend | `python -m pytest backend/tests` | 6 réussis (base SQLite et stockage temporaires, modèle aléatoire) |
-| Frontend | `cd frontend; npm test` | 6 réussis (séparation prédiction / statut, revue, avertissements, backend indisponible) |
+| Moteur IA | `cd ai-engine; python -m pytest` | 150 réussis |
+| Backend et `app.py` | `python -m pytest backend/tests` | 11 réussis (base SQLite et stockage temporaires ; localisation, rapports, mode caméra sur une vidéo générée) |
+| Frontend | `cd frontend; npm test` | 8 réussis (séparation prédiction / statut, revue, avertissements, cadres de localisation, caméra indisponible) |
 | Build frontend | `npm run build` | réussi, environ 153 Ko de JS (49 Ko compressé) |
 
 **Vérification de bout en bout du backend** (serveur réel, modèle `mobilenetv2_ft`, images de
@@ -112,6 +133,8 @@ npm run dev          # http://localhost:5173
   pas pu être testé ici.
 - **Authentification** : le nom de l'opérateur est saisi librement. En production, il faudrait une
   authentification (SSO de l'usine) et des rôles.
+- **Localisation approximative** : les cadres viennent du Grad-CAM d'un modèle entraîné à classer. Sur la validation, le maximum de la carte tombe dans une boîte NEU-DET pour 63 à 77 % des images (41 % au hasard), mais l'étendue des cadres reste grossière. Une localisation précise demanderait un modèle de détection entraîné sur les boîtes.
+- **Caméra** : les images d'une webcam diffèrent des conditions de NEU-CLS ; les prédictions y sont indicatives.
 - **Domaine de validité** : le modèle n'est validé que sur NEU-CLS (200 × 200, niveaux de gris, 6 classes).
   Il ne sait pas répondre « pas de défaut » ou « défaut inconnu ».
 - **Sensibilité au flou** : E5 a montré une forte sensibilité au flou. L'acquisition doit donc être

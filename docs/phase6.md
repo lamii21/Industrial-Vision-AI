@@ -71,6 +71,27 @@ Grad-CAM (Selvaraju et al., 2017), implémenté dans `ivai/explainability/gradca
   ResNet50 localise mieux les **inclusions**.
 - Ces chiffres sont **descriptifs**. Ils n'entrent dans aucune décision.
 
+## 3 bis. Localisation par cadres (approximative)
+
+- **Méthode** (`ivai/explainability/localization.py`) : la carte Grad-CAM est seuillée à 0,5 fois son maximum
+  (seuil fixé a priori, comme dans la procédure CAM de Zhou et al.), puis chaque région connexe donne un cadre.
+- **Évaluation sur la validation** (`scripts/evaluate_localization.py`, résultats dans
+  `reports/explainability/localization/`), avec les boîtes NEU-DET :
+
+| Modèle | Pointing game | Recouvrement (union) | CorLoc (IoU ≥ 0,5) |
+|---|---|---|---|
+| CNN personnalisé | 68,1 % | 0,449 | 30,4 % |
+| ResNet50 (ft) | 76,7 % | 0,450 | 21,1 % |
+| MobileNetV2 (ft) | 63,0 % | 0,442 | 16,7 % |
+| Référence : hasard / image entière | 41,0 % | 0,410 | 13,7 % |
+
+- **Lecture.** Les modèles **pointent** bien le défaut, mais l'**étendue** des cadres reste grossière :
+  - la carte ne fait que 7 × 7 pour les modèles préentraînés ;
+  - NEU-DET découpe souvent un même défaut en plusieurs petites boîtes ;
+  - le modèle a été entraîné à classer, pas à détecter.
+- La localisation est donc présentée comme **approximative** dans l'application. Une localisation précise
+  demanderait un modèle de détection entraîné sur les boîtes NEU-DET.
+
 ## 4. Analyse qualitative
 
 **Figures.**

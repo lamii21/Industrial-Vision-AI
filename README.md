@@ -91,6 +91,7 @@ python app.py image chemin\image.jpg                   # une image : classe, pro
 python app.py image chemin\image.jpg --gradcam sortie  # + carte Grad-CAM en PNG
 python app.py folder chemin\dossier --csv preds.csv    # toutes les images d'un dossier
 python app.py watch chemin\dossier_ligne               # traite chaque nouvelle image déposée (Ctrl+C)
+python app.py camera                                   # caméra en direct : classe, Grad-CAM, cadres, FPS (q pour quitter)
 ```
 
 Options : `--device cuda`, `--threads 4` (par défaut), `--model-run <dossier de run>`. Environ 40 ms par
@@ -102,6 +103,9 @@ image sur CPU, décodage compris.
 python app.py serve                             # API : http://localhost:8000/docs
 cd frontend; npm install; npm run dev           # interface : http://localhost:5173
 ```
+
+L'interface permet d'importer une image ou d'utiliser la caméra. Elle affiche la localisation approximative des défauts
+et génère des rapports de contrôle qualité (page imprimable ou CSV) depuis l'historique.
 
 Détails, routes et limites : [docs/application.md](docs/application.md).
 

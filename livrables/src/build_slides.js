@@ -243,12 +243,25 @@ if (data.test) {
 pres.addSection({ title: "Application et conclusion" });
 s = content("Application et conclusion", "Une application qui garde l'opérateur au centre");
 picture(s, "livrables/figures/screens/02_inspection_en_attente.png", 0.5, 1.35, 7.9, 5.45, "Écran d'inspection de l'application");
-bulletList(s, ["Envoi d'une image, probabilités, Grad-CAM superposé et réglable",
+bulletList(s, ["Import d'une image ou capture caméra ; probabilités et Grad-CAM réglable",
   "Statut « en attente » jusqu'à la décision de l'opérateur, tracée et non modifiable",
   "Historique, statistiques, accord opérateur / modèle",
-  "app.py : inférence temps réel sur une image, un dossier ou une ligne surveillée, environ 40 ms par image"], { x: 8.7, y: 1.5, w: 4.1, h: 4.4, fontSize: 16 });
-text(s, "FastAPI · React + TypeScript · SQLite / PostgreSQL · 158 tests automatiques", { x: 8.7, y: 6.0, w: 4.1, h: 0.7, fontSize: 13, color: "6B7A8F" });
+  "app.py : image, dossier, ligne surveillée ou caméra en direct, environ 40 ms par image"], { x: 8.7, y: 1.5, w: 4.1, h: 4.4, fontSize: 16 });
+text(s, "FastAPI · React + TypeScript · SQLite / PostgreSQL · 169 tests automatiques", { x: 8.7, y: 6.0, w: 4.1, h: 0.7, fontSize: 13, color: "6B7A8F" });
 s.addNotes("Le modèle est intégré dans une application. L'opérateur envoie une image, voit la prédiction, toutes les probabilités et la carte Grad-CAM. Le statut reste en attente tant qu'il n'a pas décidé, et sa décision est tracée et non modifiable. Pour un usage en ligne de production, le script app.py surveille un dossier et traite chaque nouvelle image en une quarantaine de millisecondes sur CPU.");
+
+// ======================================================================= 12b. camera, localisation, reports
+s = content("Application et conclusion", "Caméra, localisation et rapports de contrôle qualité");
+picture(s, "livrables/figures/screens/07_camera.png", 0.5, 1.4, 5.3, 4.0, "Mode caméra de app.py");
+text(s, "app.py camera : visée, classe, confiance, Grad-CAM, cadre, FPS et latence", { x: 0.5, y: 5.5, w: 5.3, h: 0.6, fontSize: 13, color: "6B7A8F" });
+const rq = picture(s, "livrables/figures/screens/08_rapport_qualite.png", 6.1, 1.4, 3.5, 5.0, "Rapport de contrôle qualité");
+text(s, "Rapport imprimable ou CSV", { x: 6.1, y: 1.4 + rq.ph + 0.1, w: 3.5, h: 0.4, fontSize: 13, color: "6B7A8F", align: "center" });
+const L = data.localization;
+text(s, "Localisation (validation)", { x: 9.9, y: 1.5, w: 2.9, h: 0.5, fontSize: 16, bold: true, color: "0F1B2D" });
+text(s, `${fr(100 * L.mobilenetv2_ft.pointing_game, 0)} à ${fr(100 * L.resnet50_ft.pointing_game, 0)} %`, { x: 9.9, y: 2.05, w: 2.9, h: 0.75, fontFace: "Cambria", fontSize: 32, bold: true, color: "E8590C" });
+text(s, `des cartes pointent le défaut (hasard : ${fr(100 * L.custom_cnn.pointing_game_chance, 0)} %)`, { x: 9.9, y: 2.8, w: 2.9, h: 0.7, fontSize: 14 });
+text(s, "Cadres approximatifs : modèle entraîné à classer, pas à détecter. Détection précise (NEU-DET) en perspective.", { x: 9.9, y: 3.7, w: 2.9, h: 1.6, fontSize: 14, color: "6B7A8F", valign: "top" });
+s.addNotes("Le sujet demandait d'utiliser une caméra, de localiser les anomalies et de générer des rapports. Le script app.py lit une caméra en direct et affiche la prédiction, la carte Grad-CAM, un cadre autour de la zone suspecte, les images par seconde et la latence ; l'interface web permet aussi une capture. La localisation est déduite de Grad-CAM : sur la validation, le point le plus chaud tombe dans le défaut annoté pour 63 à 77 % des images, contre 41 % au hasard, mais les cadres restent approximatifs, car le modèle a été entraîné à classer, pas à détecter. Enfin, l'historique s'exporte en rapport de contrôle qualité imprimable ou en CSV.");
 
 // ======================================================================= 13. limits & ethics
 s = content("Application et conclusion", "Limites et éthique");
@@ -257,7 +270,7 @@ text(s, "Limites", { x: 0.9, y: 1.65, w: 5.4, h: 0.5, fontFace: "Cambria", fontS
 bulletList(s, ["270 images : 1 erreur = 0,37 point ; écarts de 1 ou 2 images non interprétables",
   "Dataset de laboratoire : pas de classe « sans défaut », pas de rejet hors domaine",
   "Sensibilité au flou ; calibration difficile à évaluer avec si peu d'erreurs",
-  "Pas d'authentification ni de conteneur Docker"], { x: 0.9, y: 2.25, w: 5.4, h: 4.3, fontSize: 15 });
+  "Localisation approximative ; pas de classe « déformation » dans NEU-CLS ; pas d'authentification"], { x: 0.9, y: 2.25, w: 5.4, h: 4.3, fontSize: 15 });
 card(s, 6.8, 1.5, 5.9, 5.2, "FDECE2");
 text(s, "Éthique", { x: 7.1, y: 1.65, w: 5.4, h: 0.5, fontFace: "Cambria", fontSize: 22, bold: true, color: HEX.orange });
 bulletList(s, ["Aide à la décision : l'humain reste décisionnaire et responsable",

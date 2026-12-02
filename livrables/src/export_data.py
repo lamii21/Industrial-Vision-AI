@@ -26,6 +26,7 @@ def main() -> None:
     bench = load(REP / "benchmarks" / "phase3" / "benchmark.json")
     rob = load(REP / "robustness" / "phase3" / "robustness.json")
     cam = load(REP / "explainability" / "phase6" / "gradcam.json")
+    loc = load(REP / "explainability" / "localization" / "localization.json")
 
     summaries = {}
     for exp, s in comp["summaries"].items():
@@ -48,7 +49,7 @@ def main() -> None:
     pair = lambda d: {k: {"d_s": v["paired_nll"]["d_s"], "ci": v["paired_nll"]["ci95"], "verdict": v["paired_nll"]["verdict"],
                           "mcnemar_p": {s: x["p_value"] for s, x in v["mcnemar_per_seed"].items()}} for k, v in d.items()}
     data = {
-        "summaries": summaries, "latency": latency, "robustness": robust, "gradcam": cam,
+        "summaries": summaries, "latency": latency, "robustness": robust, "gradcam": cam, "localization": loc,
         "pairwise_e1": pair(comp["pairwise_e1"]), "pairwise_e2": pair(comp["pairwise_e2"]),
         "selection": comp["selection"], "e3": comp["e3_learning_curves"],
         "bench_env": bench["environment"],

@@ -10,7 +10,7 @@
 | **Dataset et prétraitement** | `ai-engine/scripts/download_data.py` (téléchargement et vérification MD5), `prepare_splits.py` (index, doublons, split), `verify_splits.py` (8 contrôles anti-fuite) ; split versionné dans `ai-engine/datasets/splits/` (`neu_cls_train.csv`, `neu_cls_val.csv`, `neu_cls_test.csv`). |
 | **requirements.txt** | [`../requirements.txt`](../requirements.txt), qui regroupe `ai-engine/requirements.txt` et `backend/requirements.txt`. |
 | **Rapport écrit (20 à 30 pages)** | [`rapport/`](rapport/) : `.pdf` à envoyer, `.docx` modifiable (30 pages). |
-| **Présentation orale (15 min)** | [`presentation/`](presentation/) : `.pptx` avec notes de l'orateur sur chaque diapositive, et `.pdf` (15 diapositives). |
+| **Présentation orale (15 min)** | [`presentation/`](presentation/) : `.pptx` avec notes de l'orateur sur chaque diapositive, et `.pdf` (16 diapositives). |
 | **Fiche expérimentale** | [`fiche_experimentale/`](fiche_experimentale/) : tableaux de métriques, courbes de perte d'entraînement et de validation, matrices de confusion (`.pdf` et `.docx`). |
 | **Captures de l'application** | [`figures/screens/`](figures/screens/) |
 
