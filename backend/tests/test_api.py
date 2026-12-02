@@ -110,3 +110,34 @@ def test_list_filters_and_stats(client):
     s = client.get("/api/stats").json()
     assert s["total"] == 4 and s["reviewed"] == 2 and s["by_status"]["pending_review"] == 2
     assert s["agreement_rate"] == 0.5
+
+
+def test_localization_and_gradcam_boxes(client):
+    i = upload(client).json()
+    r = client.get(f"/api/inspections/{i['id']}/localization", params={"class_name": CLASSES[0]})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["class_name"] == CLASSES[0] and body["image_size"] == 200 and "approximate" in body["method"]
+    for b in body["boxes"]:
+        assert 0 <= b["x0"] < b["x1"] <= 200 and 0 <= b["y0"] < b["y1"] <= 200
+    assert client.get(f"/api/inspections/{i['id']}/localization", params={"class_name": "x"}).status_code == 422
+    cam = client.get(f"/api/inspections/{i['id']}/gradcam", params={"boxes": "true"})
+    assert cam.status_code == 200 and cam.headers["content-type"] == "image/png"
+
+
+def test_quality_reports(client):
+    ids = [upload(client, png(seed=s), name=f"piece_{s}.png").json() for s in range(3)]
+    client.put(f"/api/inspections/{ids[0]['id']}/review",
+               json={"status": "non_compliant", "reviewed_class": ids[0]["predicted_class"], "reviewer": "Opérateur é"})
+    csv_r = client.get("/api/reports/quality.csv")
+    assert csv_r.status_code == 200 and "attachment" in csv_r.headers["content-disposition"]
+    lines = csv_r.content.decode("utf-8-sig").strip().splitlines()
+    assert lines[0].startswith("id,created_at") and len(lines) == 4 and "Opérateur é" in csv_r.content.decode("utf-8-sig")
+    only = client.get("/api/reports/quality.csv", params={"status": "non_compliant"}).content.decode("utf-8-sig")
+    assert len(only.strip().splitlines()) == 2
+    page = client.get("/api/reports/quality.html", params={"date_from": "2000-01-01", "date_to": "2999-12-31"})
+    assert page.status_code == 200 and "Rapport de contrôle qualité" in page.text and "piece_2.png" in page.text
+    assert "n'est pas une décision de conformité" in page.text
+    assert "piece_0.png" in client.get("/api/reports/quality.html", params={"status": "non_compliant"}).text
+    assert client.get("/api/reports/quality.csv", params={"date_from": "28/11/2026"}).status_code == 422
+    assert client.get("/api/reports/quality.csv", params={"status": "bad"}).status_code == 422

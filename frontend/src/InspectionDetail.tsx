@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { api, label, type Inspection, type ReviewInput } from "./api";
+import { useEffect, useState } from "react";
+import { api, label, type Inspection, type LocalizationBox, type ReviewInput } from "./api";
 import { IconAlert, IconInfo } from "./icons";
 import { StatusBadge } from "./StatusBadge";
 
@@ -32,6 +32,19 @@ export function InspectionDetail({ inspection: i, classes, onUpdated }: Props) {
 function Viewer({ inspection: i, classes }: { inspection: Inspection; classes: string[] }) {
   const [camClass, setCamClass] = useState(i.predicted_class);
   const [opacity, setOpacity] = useState(70);
+  const [showBoxes, setShowBoxes] = useState(true);
+  const [boxes, setBoxes] = useState<LocalizationBox[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .localization(i.id, camClass)
+      .then((l) => alive && setBoxes(l.boxes))
+      .catch(() => alive && setBoxes([]));
+    return () => {
+      alive = false;
+    };
+  }, [i.id, camClass]);
 
   return (
     <section className="card viewer">
@@ -49,6 +62,13 @@ function Viewer({ inspection: i, classes }: { inspection: Inspection; classes: s
           alt={`Grad-CAM ${label(camClass)}`}
           style={{ opacity: opacity / 100 }}
         />
+        {showBoxes && boxes.length > 0 && (
+          <svg className="layer boxes" viewBox="0 0 200 200" aria-label={`${boxes.length} zone(s) localisée(s)`}>
+            {boxes.map((b, k) => (
+              <rect key={k} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} />
+            ))}
+          </svg>
+        )}
       </div>
       <div className="viewer-controls">
         <label className="field">
@@ -77,6 +97,10 @@ function Viewer({ inspection: i, classes }: { inspection: Inspection; classes: s
           />
         </label>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} /> Cadres de
+        localisation (approximative, déduite du Grad-CAM)
+      </label>
       <div className="colormap" aria-hidden="true">
         <span>faible</span>
         <span className="ramp" />

@@ -43,6 +43,21 @@ export interface Stats {
   agreement_rate: number | null;
 }
 
+export interface LocalizationBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  score: number;
+}
+
+export interface Localization {
+  class_name: string;
+  image_size: number;
+  boxes: LocalizationBox[];
+  method: string;
+}
+
 export interface ReviewInput {
   status: Exclude<Status, "pending_review">;
   reviewed_class: string;
@@ -104,6 +119,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }),
+  localization: (id: number, cls: string) =>
+    request<Localization>(`/api/inspections/${id}/localization?class_name=${encodeURIComponent(cls)}`),
+  reportUrl: (kind: "html" | "csv", status: Status | "") =>
+    `/api/reports/quality.${kind}${status ? `?status=${encodeURIComponent(status)}` : ""}`,
   imageUrl: (id: number) => `/api/inspections/${id}/image`,
   gradcamUrl: (id: number, cls: string) => `/api/inspections/${id}/gradcam?class_name=${encodeURIComponent(cls)}`,
 };

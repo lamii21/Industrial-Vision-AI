@@ -246,3 +246,18 @@ tbody tr.selected { background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---- camera, localisation boxes, reports ------------------------------------ */
+.source-switch { display: flex; justify-content: flex-end; margin-top: 10px; }
+.btn.active { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: #fff; }
+a.btn { text-decoration: none; display: inline-block; }
+.camera { margin-top: 12px; }
+.camera-stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; max-width: 720px; margin: 0 auto; }
+.camera-stage video { display: block; width: 100%; height: auto; }
+.aim { position: absolute; top: 50%; left: 50%; height: 60%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 2px solid #ffb000; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); }
+.camera-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.stage svg.boxes rect { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--text-2); margin-top: 10px; }
+.report-actions { display: flex; gap: 8px; flex-wrap: wrap; }

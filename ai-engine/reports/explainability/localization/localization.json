@@ -1,0 +1,182 @@
+{
+  "custom_cnn": {
+    "n_images": 270,
+    "map_threshold": 0.5,
+    "mean_iou": 0.3865297973595562,
+    "corloc_iou50": 0.3037037037037037,
+    "pointing_game": 0.6814814814814815,
+    "pointing_game_chance": 0.4098173148148148,
+    "union_iou": 0.44902570634110894,
+    "baseline_whole_image": {
+      "mean_iou": 0.2845232407407408,
+      "corloc_iou50": 0.13703703703703704,
+      "union_iou": 0.4098173148148148
+    },
+    "other_thresholds": {
+      "0.3": {
+        "mean_iou": 0.36474674536906704,
+        "corloc_iou50": 0.22592592592592592
+      },
+      "0.5": {
+        "mean_iou": 0.3865297973595562,
+        "corloc_iou50": 0.3037037037037037
+      },
+      "0.7": {
+        "mean_iou": 0.3036280445245631,
+        "corloc_iou50": 0.15185185185185185
+      }
+    },
+    "per_class": {
+      "crazing": {
+        "mean_iou": 0.3156493890009511,
+        "corloc_iou50": 0.06666666666666667,
+        "baseline_corloc_iou50": 0.0
+      },
+      "inclusion": {
+        "mean_iou": 0.15748230873237615,
+        "corloc_iou50": 0.0,
+        "baseline_corloc_iou50": 0.0
+      },
+      "patches": {
+        "mean_iou": 0.46001582885245124,
+        "corloc_iou50": 0.4888888888888889,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "pitted_surface": {
+        "mean_iou": 0.6399310122833582,
+        "corloc_iou50": 0.7333333333333333,
+        "baseline_corloc_iou50": 0.7777777777777778
+      },
+      "rolled-in_scale": {
+        "mean_iou": 0.2531128554679511,
+        "corloc_iou50": 0.022222222222222223,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "scratches": {
+        "mean_iou": 0.49298738982024964,
+        "corloc_iou50": 0.5111111111111111,
+        "baseline_corloc_iou50": 0.0
+      }
+    }
+  },
+  "resnet50_ft": {
+    "n_images": 270,
+    "map_threshold": 0.5,
+    "mean_iou": 0.3520715199363428,
+    "corloc_iou50": 0.2111111111111111,
+    "pointing_game": 0.7666666666666667,
+    "pointing_game_chance": 0.4098173148148148,
+    "union_iou": 0.45009363559563575,
+    "baseline_whole_image": {
+      "mean_iou": 0.2845232407407408,
+      "corloc_iou50": 0.13703703703703704,
+      "union_iou": 0.4098173148148148
+    },
+    "other_thresholds": {
+      "0.3": {
+        "mean_iou": 0.32848061942812984,
+        "corloc_iou50": 0.17037037037037037
+      },
+      "0.5": {
+        "mean_iou": 0.3520715199363428,
+        "corloc_iou50": 0.2111111111111111
+      },
+      "0.7": {
+        "mean_iou": 0.3689588051950107,
+        "corloc_iou50": 0.2222222222222222
+      }
+    },
+    "per_class": {
+      "crazing": {
+        "mean_iou": 0.27880291735703266,
+        "corloc_iou50": 0.022222222222222223,
+        "baseline_corloc_iou50": 0.0
+      },
+      "inclusion": {
+        "mean_iou": 0.29143473701340583,
+        "corloc_iou50": 0.044444444444444446,
+        "baseline_corloc_iou50": 0.0
+      },
+      "patches": {
+        "mean_iou": 0.3959675619590524,
+        "corloc_iou50": 0.28888888888888886,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "pitted_surface": {
+        "mean_iou": 0.6541215835708959,
+        "corloc_iou50": 0.8222222222222222,
+        "baseline_corloc_iou50": 0.7777777777777778
+      },
+      "rolled-in_scale": {
+        "mean_iou": 0.2512731374151286,
+        "corloc_iou50": 0.044444444444444446,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "scratches": {
+        "mean_iou": 0.24082918230254163,
+        "corloc_iou50": 0.044444444444444446,
+        "baseline_corloc_iou50": 0.0
+      }
+    }
+  },
+  "mobilenetv2_ft": {
+    "n_images": 270,
+    "map_threshold": 0.5,
+    "mean_iou": 0.3347387541649291,
+    "corloc_iou50": 0.16666666666666666,
+    "pointing_game": 0.6296296296296297,
+    "pointing_game_chance": 0.4098173148148148,
+    "union_iou": 0.4416859515500779,
+    "baseline_whole_image": {
+      "mean_iou": 0.2845232407407408,
+      "corloc_iou50": 0.13703703703703704,
+      "union_iou": 0.4098173148148148
+    },
+    "other_thresholds": {
+      "0.3": {
+        "mean_iou": 0.3093683262266758,
+        "corloc_iou50": 0.14814814814814814
+      },
+      "0.5": {
+        "mean_iou": 0.3347387541649291,
+        "corloc_iou50": 0.16666666666666666
+      },
+      "0.7": {
+        "mean_iou": 0.3498185901876348,
+        "corloc_iou50": 0.1962962962962963
+      }
+    },
+    "per_class": {
+      "crazing": {
+        "mean_iou": 0.287467567083361,
+        "corloc_iou50": 0.022222222222222223,
+        "baseline_corloc_iou50": 0.0
+      },
+      "inclusion": {
+        "mean_iou": 0.20333817163024964,
+        "corloc_iou50": 0.0,
+        "baseline_corloc_iou50": 0.0
+      },
+      "patches": {
+        "mean_iou": 0.3276421619880332,
+        "corloc_iou50": 0.1111111111111111,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "pitted_surface": {
+        "mean_iou": 0.7096309796795576,
+        "corloc_iou50": 0.8222222222222222,
+        "baseline_corloc_iou50": 0.7777777777777778
+      },
+      "rolled-in_scale": {
+        "mean_iou": 0.26635660496707375,
+        "corloc_iou50": 0.022222222222222223,
+        "baseline_corloc_iou50": 0.022222222222222223
+      },
+      "scratches": {
+        "mean_iou": 0.21399703964129932,
+        "corloc_iou50": 0.022222222222222223,
+        "baseline_corloc_iou50": 0.0
+      }
+    }
+  }
+}

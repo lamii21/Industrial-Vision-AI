@@ -12,7 +12,7 @@ matplotlib==3.11.2
 
 # Images
 pillow==13.0.0
-opencv-python-headless==5.0.0.93
+opencv-python==5.0.0.93          # with GUI: needed by the camera mode of app.py
 
 # Config / utilities
 PyYAML==6.0.3

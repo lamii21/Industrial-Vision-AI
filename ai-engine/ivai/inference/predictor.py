@@ -19,12 +19,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageDraw, UnidentifiedImageError
 
 from ivai.config import ENGINE_DIR, load_data_config
 from ivai.data.dataset import build_transforms, resolve_normalization
 from ivai.evaluation.comparison import model_from_run
 from ivai.explainability.gradcam import GradCAM, overlay
+from ivai.explainability.localization import Box, cam_to_boxes
 
 INPUT_SIZE = 200
 MAX_IMAGE_BYTES = 10 * 2**20
@@ -122,7 +123,17 @@ class Predictor:
             maps, _ = cam(self._tensor(gray), class_index)
         return maps[0].numpy()
 
-    def gradcam_png(self, gray: np.ndarray, class_index: int | None = None) -> bytes:
+    def localize(self, gray: np.ndarray, class_index: int | None = None, cam: np.ndarray | None = None) -> list[Box]:
+        """Boxes of the regions that drive the class score (weakly supervised, from Grad-CAM)."""
+        return cam_to_boxes(self.gradcam(gray, class_index) if cam is None else cam)
+
+    def gradcam_png(self, gray: np.ndarray, class_index: int | None = None, boxes: bool = False) -> bytes:
+        cam = self.gradcam(gray, class_index)
+        img = Image.fromarray(overlay(gray, cam))
+        if boxes:
+            draw = ImageDraw.Draw(img)
+            for b in cam_to_boxes(cam):
+                draw.rectangle((b.x0, b.y0, b.x1 - 1, b.y1 - 1), outline=(255, 255, 255), width=2)
         buf = io.BytesIO()
-        Image.fromarray(overlay(gray, self.gradcam(gray, class_index))).save(buf, format="PNG")
+        img.save(buf, format="PNG")
         return buf.getvalue()

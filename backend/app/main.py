@@ -7,6 +7,7 @@ Interactive documentation:    http://localhost:8000/docs
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime, timedelta
 import threading
 import uuid
 from contextlib import asynccontextmanager
@@ -14,13 +15,14 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ivai.inference.predictor import MAX_IMAGE_BYTES, InvalidImageError, Predictor, decode_gray
 
 from .config import Settings
+from . import reports
 from .db import STATUSES, Inspection, make_session_factory, utcnow
 from .schemas import InspectionList, InspectionOut, ReviewIn, Stats
 
@@ -114,18 +116,34 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
             raise HTTPException(404, "image file missing")
         return FileResponse(path)
 
-    @app.get("/api/inspections/{inspection_id}/gradcam", responses={200: {"content": {"image/png": {}}}})
-    def read_gradcam(request: Request, inspection_id: int, class_name: str | None = Query(None),
-                     session: Session = Depends(db)):
-        insp = get_inspection(session, inspection_id)
+    def class_and_gray(request: Request, insp: Inspection, class_name: str | None):
         p: Predictor = request.app.state.predictor
         cls = class_name or insp.predicted_class
         if cls not in p.classes:
             raise HTTPException(422, f"class must be one of {p.classes}")
         gray, _, _ = decode_gray(image_path(request, insp).read_bytes())
+        return p, cls, gray
+
+    @app.get("/api/inspections/{inspection_id}/gradcam", responses={200: {"content": {"image/png": {}}}})
+    def read_gradcam(request: Request, inspection_id: int, class_name: str | None = Query(None),
+                     boxes: bool = Query(False, description="draw the approximate localisation boxes"),
+                     session: Session = Depends(db)):
+        p, cls, gray = class_and_gray(request, get_inspection(session, inspection_id), class_name)
         with request.app.state.lock:
-            png = p.gradcam_png(gray, p.classes.index(cls))
+            png = p.gradcam_png(gray, p.classes.index(cls), boxes=boxes)
         return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
+
+    @app.get("/api/inspections/{inspection_id}/localization")
+    def read_localization(request: Request, inspection_id: int, class_name: str | None = Query(None),
+                          session: Session = Depends(db)):
+        """Approximate localisation: boxes of the regions that drive the class score (from Grad-CAM),
+        in pixels of the 200x200 model input."""
+        insp = get_inspection(session, inspection_id)
+        p, cls, gray = class_and_gray(request, insp, class_name)
+        with request.app.state.lock:
+            boxes = p.localize(gray, p.classes.index(cls))
+        return {"class_name": cls, "image_size": gray.shape[0], "boxes": [b.to_dict() for b in boxes],
+                "method": "Grad-CAM, map thresholded at 0.5 of its maximum (weakly supervised, approximate)"}
 
     @app.put("/api/inspections/{inspection_id}/review", response_model=InspectionOut)
     def review(request: Request, inspection_id: int, body: ReviewIn, session: Session = Depends(db)):
@@ -138,6 +156,35 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
         insp.reviewer, insp.review_comment, insp.reviewed_at = body.reviewer.strip(), body.comment, utcnow()
         session.commit()
         return insp
+
+    def filtered(session: Session, status: str | None, date_from: str | None, date_to: str | None) -> list[Inspection]:
+        q = select(Inspection)
+        if status:
+            if status not in STATUSES:
+                raise HTTPException(422, f"status must be one of {STATUSES}")
+            q = q.where(Inspection.status == status)
+        try:
+            if date_from:
+                q = q.where(Inspection.created_at >= datetime.fromisoformat(date_from))
+            if date_to:
+                q = q.where(Inspection.created_at < datetime.fromisoformat(date_to) + timedelta(days=1))
+        except ValueError as e:
+            raise HTTPException(422, "dates must use the YYYY-MM-DD format") from e
+        return list(session.scalars(q.order_by(Inspection.id)).all())
+
+    @app.get("/api/reports/quality.csv")
+    def report_csv(status: str | None = Query(None), date_from: str | None = Query(None), date_to: str | None = Query(None),
+                   session: Session = Depends(db)):
+        items = filtered(session, status, date_from, date_to)
+        return Response(reports.to_csv(items), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="rapport_controle_qualite.csv"'})
+
+    @app.get("/api/reports/quality.html", response_class=HTMLResponse)
+    def report_html(request: Request, status: str | None = Query(None), date_from: str | None = Query(None),
+                    date_to: str | None = Query(None), session: Session = Depends(db)):
+        items = filtered(session, status, date_from, date_to)
+        return HTMLResponse(reports.to_html(items, {"statut": status, "du": date_from, "au": date_to},
+                                            request.app.state.predictor.info))
 
     @app.get("/api/stats", response_model=Stats)
     def stats(session: Session = Depends(db)):

@@ -10,9 +10,12 @@ Examples (from the project root, virtual environment activated):
     python app.py image part.jpg --gradcam out/          # + Grad-CAM overlay saved as PNG
     python app.py folder path/to/images --csv preds.csv  # every image of a folder
     python app.py watch incoming/                        # production line: process new images as they arrive
+    python app.py camera                                 # live camera: prediction, Grad-CAM, boxes, FPS, latency
+    python app.py camera --source video.mp4 --no-window  # same on a video file, without display
     python app.py serve                                  # web application (API on http://localhost:8000)
 
 Options: --model-run <run folder> to use another model, --device cuda|cpu.
+Camera keys: q / Esc quit, g show or hide Grad-CAM, s save a snapshot (crop + prediction).
 """
 
 from __future__ import annotations
@@ -86,6 +89,87 @@ def write_csv(rows: list[dict], path: Path) -> None:
     print(f"-> {path}", file=sys.stderr)
 
 
+def run_camera(predictor, args) -> int:
+    """Live inference on a camera (or a video file). A centred square of the frame (the aiming
+    zone) is converted to grey, resized to 200x200 and classified at every frame."""
+    import cv2
+    import numpy as np
+
+    from ivai.explainability.gradcam import overlay
+
+    src = int(args.source) if str(args.source).isdigit() else args.source
+    cap = cv2.VideoCapture(src, cv2.CAP_DSHOW) if isinstance(src, int) and sys.platform == "win32" else cv2.VideoCapture(src)
+    if not cap.isOpened():
+        raise SystemExit(f"cannot open the camera / video source {args.source!r}")
+    print("camera images differ from the NEU-CLS conditions the model was validated on: predictions are indicative "
+          "only; place the surface inside the square", file=sys.stderr)
+    if args.save:
+        args.save.mkdir(parents=True, exist_ok=True)
+    show_cam, frames, latencies, fps, t_prev = args.gradcam, 0, [], 0.0, time.perf_counter()
+    win = "Industrial Vision AI - camera (q: quit, g: Grad-CAM, s: snapshot)"
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            frames += 1
+            h, w = frame.shape[:2]
+            side = int(min(h, w) * args.roi)
+            y0, x0 = (h - side) // 2, (w - side) // 2
+            crop = cv2.cvtColor(frame[y0:y0 + side, x0:x0 + side], cv2.COLOR_BGR2GRAY)
+            gray = cv2.resize(crop, (200, 200), interpolation=cv2.INTER_AREA)
+            t0 = time.perf_counter()
+            p = predictor.predict_array(gray)
+            k = int(p.argmax())
+            latency = 1000 * (time.perf_counter() - t0)
+            latencies.append(latency)
+            if show_cam:
+                cam = predictor.gradcam(gray, k)
+                heat = cv2.cvtColor(overlay(gray, cam), cv2.COLOR_RGB2BGR)
+                frame[y0:y0 + side, x0:x0 + side] = cv2.resize(heat, (side, side), interpolation=cv2.INTER_LINEAR)
+                s = side / 200
+                for b in predictor.localize(gray, k, cam=cam):
+                    cv2.rectangle(frame, (x0 + int(b.x0 * s), y0 + int(b.y0 * s)), (x0 + int(b.x1 * s), y0 + int(b.y1 * s)),
+                                  (255, 255, 255), 2)
+            now = time.perf_counter()
+            fps = 0.9 * fps + 0.1 * (1 / max(now - t_prev, 1e-6)) if frames > 1 else 1 / max(now - t_prev, 1e-6)
+            t_prev = now
+            label = f"{predictor.classes[k]}  {100 * p[k]:.1f} %"
+            if args.no_window:
+                print(f"frame {frames:5d}  {label:<28} {latency:6.1f} ms  {fps:5.1f} FPS", flush=True)
+            else:
+                cv2.rectangle(frame, (x0, y0), (x0 + side, y0 + side), (0, 200, 255), 2)
+                cv2.rectangle(frame, (0, 0), (w, 70), (20, 26, 38), -1)
+                cv2.putText(frame, label, (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2, cv2.LINE_AA)
+                cv2.putText(frame, f"{fps:4.1f} FPS | model {latency:5.1f} ms | Grad-CAM {'on' if show_cam else 'off'}",
+                            (12, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (180, 200, 220), 1, cv2.LINE_AA)
+                cv2.putText(frame, "Prediction only - the conformity decision belongs to the operator", (12, h - 12),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1, cv2.LINE_AA)
+                cv2.imshow(win, frame)
+                key = cv2.waitKey(1) & 0xFF
+                if key in (ord("q"), 27):
+                    break
+                if key == ord("g"):
+                    show_cam = not show_cam
+                if key == ord("s") and args.save:
+                    stamp = time.strftime("%Y%m%d_%H%M%S")
+                    cv2.imwrite(str(args.save / f"camera_{stamp}_{frames}.png"), gray)
+                    with (args.save / "snapshots.csv").open("a", encoding="utf-8") as f:
+                        f.write(f"camera_{stamp}_{frames}.png,{predictor.classes[k]},{p[k]:.6f}\n")
+                    print(f"snapshot saved ({predictor.classes[k]}, {100 * p[k]:.1f} %)", file=sys.stderr)
+            if args.max_frames and frames >= args.max_frames:
+                break
+    except KeyboardInterrupt:
+        pass
+    finally:
+        cap.release()
+        if not args.no_window:
+            cv2.destroyAllWindows()
+    if latencies:
+        print(f"\n{frames} frame(s) | model latency median {statistics.median(latencies):.1f} ms | last FPS {fps:.1f}")
+    return 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -104,6 +188,13 @@ def main() -> int:
     p.add_argument("path", type=Path)
     p.add_argument("--gradcam", type=Path, metavar="DIR")
     p.add_argument("--interval", type=float, default=0.5, help="polling interval in seconds")
+    p = sub.add_parser("camera", help="live inference on a camera or a video file")
+    p.add_argument("--source", default="0", help="camera index (0 = default camera) or path to a video file")
+    p.add_argument("--roi", type=float, default=0.6, help="side of the central aiming square, as a fraction of the frame")
+    p.add_argument("--gradcam", action=argparse.BooleanOptionalAction, default=True, help="Grad-CAM overlay and boxes")
+    p.add_argument("--save", type=Path, default=Path("camera_snapshots"), help="folder for the snapshots (key s)")
+    p.add_argument("--no-window", action="store_true", help="print the predictions instead of displaying the video")
+    p.add_argument("--max-frames", type=int, default=0, help="stop after N frames (0 = until q / Ctrl+C)")
     p = sub.add_parser("serve", help="start the web API (FastAPI) - the React interface runs separately")
     p.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
@@ -113,7 +204,7 @@ def main() -> int:
         uvicorn.run("backend.app.main:app", host="127.0.0.1", port=args.port)
         return 0
 
-    if not args.path.exists():
+    if args.mode != "camera" and not args.path.exists():
         raise SystemExit(f"{args.path} does not exist")
     import torch
     torch.set_num_threads(args.threads)
@@ -121,6 +212,9 @@ def main() -> int:
     import numpy as np
     for _ in range(3):  # warm-up (the first calls are slower)
         predictor.predict_array(np.zeros((200, 200), dtype=np.uint8))
+
+    if args.mode == "camera":
+        return run_camera(predictor, args)
 
     if args.mode == "image":
         probs: dict = {}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type DragEvent } from "react";
 import { api, label, STATUS_LABELS, type Inspection, type ModelInfo, type Stats, type Status } from "./api";
 import { IconClose, IconInfo, IconLogo, IconUpload } from "./icons";
+import { CameraCapture } from "./CameraCapture";
 import { InspectionDetail, pct } from "./InspectionDetail";
 import { StatusBadge } from "./StatusBadge";
 
@@ -94,6 +95,7 @@ function Inspect({ classes, initialId }: { classes: string[]; initialId: number 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [camera, setCamera] = useState(false);
   const current = session.find((s) => s.id === currentId) ?? null;
 
   useEffect(() => {
@@ -152,6 +154,12 @@ function Inspect({ classes, initialId }: { classes: string[]; initialId: number 
         <span className="dz-title">{busy ? "Analyse en cours…" : "Déposer une image ou cliquer pour choisir"}</span>
         <span className="muted small">Image de tôle 200×200 px en niveaux de gris (JPG, PNG, BMP)</span>
       </label>
+      <div className="source-switch">
+        <button type="button" className={`btn ghost${camera ? " active" : ""}`} onClick={() => setCamera((c) => !c)}>
+          {camera ? "Fermer la caméra" : "Utiliser la caméra"}
+        </button>
+      </div>
+      {camera && <CameraCapture onCapture={onFile} busy={busy} />}
       {error && (
         <p className="error banner" role="alert">
           {error}
@@ -276,6 +284,14 @@ function History({ classes }: { classes: string[] }) {
               ))}
             </select>
           </label>
+          <div className="report-actions">
+            <a className="btn ghost" href={api.reportUrl("html", status)} target="_blank" rel="noreferrer">
+              Rapport de contrôle qualité
+            </a>
+            <a className="btn ghost" href={api.reportUrl("csv", status)} download>
+              Exporter en CSV
+            </a>
+          </div>
         </header>
         {error && (
           <p className="error" role="alert">
