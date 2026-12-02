@@ -52,3 +52,6 @@ Thumbs.db
 
 # ---- Deliverables: generated intermediate data -------------------------
 livrables/src/build/
+
+# ---- Office lock files ----------------------------------------------------
+~$*

@@ -7,12 +7,12 @@ import { StatusBadge } from "./StatusBadge";
 
 type View = "inspect" | "history";
 
-// Hash routing: #historique, #inspection/<id> (back button and direct links work).
-function parseHash(): { view: View; id: number | null } {
+// Hash routing: #historique, #inspection/<id>, #camera (back button and direct links work).
+function parseHash(): { view: View; id: number | null; camera: boolean } {
   const h = window.location.hash.replace(/^#\/?/, "");
-  if (h.startsWith("historique")) return { view: "history", id: null };
+  if (h.startsWith("historique")) return { view: "history", id: null, camera: false };
   const m = h.match(/^inspection\/(\d+)/);
-  return { view: "inspect", id: m ? Number(m[1]) : null };
+  return { view: "inspect", id: m ? Number(m[1]) : null, camera: h.startsWith("camera") };
 }
 
 export default function App() {
@@ -79,7 +79,7 @@ export default function App() {
         <main>
           {model &&
             (view === "inspect" ? (
-              <Inspect key={route.id ?? "new"} classes={model.classes} initialId={route.id} />
+              <Inspect key={route.id ?? (route.camera ? "camera" : "new")} classes={model.classes} initialId={route.id} initialCamera={route.camera} />
             ) : (
               <History classes={model.classes} />
             ))}
@@ -89,13 +89,13 @@ export default function App() {
   );
 }
 
-function Inspect({ classes, initialId }: { classes: string[]; initialId: number | null }) {
+function Inspect({ classes, initialId, initialCamera = false }: { classes: string[]; initialId: number | null; initialCamera?: boolean }) {
   const [session, setSession] = useState<Inspection[]>([]);
   const [currentId, setCurrentId] = useState<number | null>(initialId);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
-  const [camera, setCamera] = useState(false);
+  const [camera, setCamera] = useState(initialCamera);
   const current = session.find((s) => s.id === currentId) ?? null;
 
   useEffect(() => {

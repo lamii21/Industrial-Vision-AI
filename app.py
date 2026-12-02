@@ -105,7 +105,7 @@ def run_camera(predictor, args) -> int:
           "only; place the surface inside the square", file=sys.stderr)
     if args.save:
         args.save.mkdir(parents=True, exist_ok=True)
-    show_cam, frames, latencies, fps, t_prev = args.gradcam, 0, [], 0.0, time.perf_counter()
+    show_cam, frames, latencies, fps, t_prev, last = args.gradcam, 0, [], 0.0, time.perf_counter(), None
     win = "Industrial Vision AI - camera (q: quit, g: Grad-CAM, s: snapshot)"
     try:
         while True:
@@ -135,16 +135,17 @@ def run_camera(predictor, args) -> int:
             fps = 0.9 * fps + 0.1 * (1 / max(now - t_prev, 1e-6)) if frames > 1 else 1 / max(now - t_prev, 1e-6)
             t_prev = now
             label = f"{predictor.classes[k]}  {100 * p[k]:.1f} %"
+            cv2.rectangle(frame, (x0, y0), (x0 + side, y0 + side), (0, 200, 255), 2)
+            cv2.rectangle(frame, (0, 0), (w, 70), (20, 26, 38), -1)
+            cv2.putText(frame, label, (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2, cv2.LINE_AA)
+            cv2.putText(frame, f"{fps:4.1f} FPS | model {latency:5.1f} ms | Grad-CAM {'on' if show_cam else 'off'}",
+                        (12, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (180, 200, 220), 1, cv2.LINE_AA)
+            cv2.putText(frame, "Prediction only - the conformity decision belongs to the operator", (12, h - 12),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1, cv2.LINE_AA)
+            last = frame
             if args.no_window:
                 print(f"frame {frames:5d}  {label:<28} {latency:6.1f} ms  {fps:5.1f} FPS", flush=True)
             else:
-                cv2.rectangle(frame, (x0, y0), (x0 + side, y0 + side), (0, 200, 255), 2)
-                cv2.rectangle(frame, (0, 0), (w, 70), (20, 26, 38), -1)
-                cv2.putText(frame, label, (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2, cv2.LINE_AA)
-                cv2.putText(frame, f"{fps:4.1f} FPS | model {latency:5.1f} ms | Grad-CAM {'on' if show_cam else 'off'}",
-                            (12, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (180, 200, 220), 1, cv2.LINE_AA)
-                cv2.putText(frame, "Prediction only - the conformity decision belongs to the operator", (12, h - 12),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1, cv2.LINE_AA)
                 cv2.imshow(win, frame)
                 key = cv2.waitKey(1) & 0xFF
                 if key in (ord("q"), 27):
@@ -165,6 +166,9 @@ def run_camera(predictor, args) -> int:
         cap.release()
         if not args.no_window:
             cv2.destroyAllWindows()
+    if args.save_frame and last is not None:
+        cv2.imwrite(str(args.save_frame), last)
+        print(f"last annotated frame -> {args.save_frame}", file=sys.stderr)
     if latencies:
         print(f"\n{frames} frame(s) | model latency median {statistics.median(latencies):.1f} ms | last FPS {fps:.1f}")
     return 0
@@ -195,6 +199,7 @@ def main() -> int:
     p.add_argument("--save", type=Path, default=Path("camera_snapshots"), help="folder for the snapshots (key s)")
     p.add_argument("--no-window", action="store_true", help="print the predictions instead of displaying the video")
     p.add_argument("--max-frames", type=int, default=0, help="stop after N frames (0 = until q / Ctrl+C)")
+    p.add_argument("--save-frame", type=Path, help="write the last annotated frame to this image file at exit")
     p = sub.add_parser("serve", help="start the web API (FastAPI) - the React interface runs separately")
     p.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()

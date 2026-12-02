@@ -21,6 +21,13 @@ COLUMNS = ["id", "created_at", "original_filename", "sha256", "model_experiment"
            "confidence", "status", "reviewed_class", "corrected", "reviewer", "reviewed_at", "review_comment", "warnings"]
 
 
+def pct(p: float) -> str:
+    """French percentage; extreme values bounded instead of rounding to a misleading 100 %."""
+    if p >= 0.99995:
+        return "&gt; 99,99 %"
+    return f"{100 * p:.{2 if p >= 0.999 else 1}f} %".replace(".", ",")
+
+
 def _row(i: Inspection) -> dict:
     return {"id": i.id, "created_at": i.created_at.isoformat(timespec="seconds") if i.created_at else "",
             "original_filename": i.original_filename, "sha256": i.sha256, "model_experiment": i.model_experiment,
@@ -58,7 +65,7 @@ def to_html(items: list[Inspection], filters: dict, model_info: dict) -> str:
     flt = ", ".join(f"{k} : {e(str(v))}" for k, v in filters.items() if v) or "aucun (toutes les inspections)"
     rows = "\n".join(
         f"<tr><td>{i.id}</td><td>{fmt(i.created_at)}</td><td>{e(i.original_filename)}</td>"
-        f"<td>{e(CLASS_FR.get(i.predicted_class, i.predicted_class))}</td><td class='num'>{100 * i.confidence:.1f} %</td>"
+        f"<td>{e(CLASS_FR.get(i.predicted_class, i.predicted_class))}</td><td class='num'>{pct(i.confidence)}</td>"
         f"<td><span class='st st-{i.status}'>{STATUS_FR[i.status]}</span></td>"
         f"<td>{e(CLASS_FR.get(i.reviewed_class, i.reviewed_class or ''))}{' <b>(corrigé)</b>' if i.reviewed_class and i.reviewed_class != i.predicted_class else ''}</td>"
         f"<td>{e(i.reviewer or '')}</td><td>{e(i.review_comment or '')}</td></tr>" for i in items)
