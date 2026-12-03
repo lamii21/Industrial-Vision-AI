@@ -14,20 +14,55 @@ const CLS_FR = { crazing: "Craquelures (crazing)", inclusion: "Inclusion", patch
 const errs = (e) => S[e].err_seeds.join(" / ");
 const small = (v, dec = 4) => (v < 10 ** -dec ? `< ${fr(10 ** -dec, dec)}` : fr(v, dec));
 const FIG = (p) => `ai-engine/reports/${p}`;
-const TEAM = "ELJABRI Lamiae et TEMMAR Inass";
+const TEAM = "EL JABRI Lamiae et TEMMAR Inass";
 const TEST = data.test;
 
 // ---------------------------------------------------------------- cover + front matter
+// Cover page, modelled on the EMSI report template (logos, rules, theme, authors, year).
+const fs = require("fs");
+const logo = (file, widthCm) => {
+  const f = path.join(L.ROOT, "livrables", "figures", "logos", file);
+  const b = fs.readFileSync(f);
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  return new d.ImageRun({ type: "png", data: b, transformation: { width: Math.round(widthCm * 37.795), height: Math.round((widthCm * 37.795 * h) / w) },
+    altText: { title: file, description: file.replace(".png", "") + " logo", name: file } });
+};
+const noBorder = { style: d.BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+const rule = (before = 0, after = 0) => new d.Paragraph({ spacing: { before, after }, border: { bottom: { style: d.BorderStyle.SINGLE, size: 8, color: "1B2430", space: 1 } }, children: [] });
+const C_ = (text, size, opts = {}) => new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { before: opts.before ?? 0, after: opts.after ?? 0 },
+  children: Array.isArray(text) ? text : [new d.TextRun({ text, size, bold: opts.bold, color: opts.color, font: opts.font })] });
+const coverInfo = (label, value) => new d.TableRow({ children: [
+  new d.TableCell({ borders: noBorders, width: { size: 2400, type: d.WidthType.DXA }, children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [new d.TextRun({ text: label, bold: true, size: 19 })] })] }),
+  new d.TableCell({ borders: noBorders, width: { size: 6780, type: d.WidthType.DXA }, margins: { left: 120 }, children: [new d.Paragraph({ children: [new d.TextRun({ text: value, size: 19 })] })] }),
+] });
+
 const cover = [
-  new d.Paragraph({ spacing: { before: 1800, after: 120 }, children: [new d.TextRun({ text: "PROJET DE DEEP LEARNING", size: 22, bold: true, color: L.C.accent, characterSpacing: 40 })] }),
-  new d.Paragraph({ heading: d.HeadingLevel.TITLE, children: [new d.TextRun("Industrial Vision AI")] }),
-  new d.Paragraph({ spacing: { after: 600 }, children: [new d.TextRun({ text: "Inspection qualité intelligente : classification des défauts de surface de tôles d'acier par réseaux de neurones convolutifs, interprétabilité Grad-CAM et application web", size: 30, color: L.C.muted })] }),
-  new d.Paragraph({ border: { top: { style: d.BorderStyle.SINGLE, size: 6, color: L.C.line, space: 12 } }, spacing: { before: 400, after: 80 },
-    children: [new d.TextRun({ text: "Équipe", size: 20, color: L.C.muted })] }),
-  new d.Paragraph({ spacing: { after: 300 }, children: [new d.TextRun({ text: TEAM, size: 28, bold: true })] }),
-  new d.Paragraph({ spacing: { after: 80 }, children: [new d.TextRun({ text: "Rapport écrit · novembre 2026", size: 22, color: L.C.muted })] }),
-  new d.Paragraph({ spacing: { after: 80 }, children: [new d.TextRun({ text: "Dépôt du code : github.com/lamii21/Industrial-Vision-AI", size: 22, color: L.C.muted })] }),
-  new d.Paragraph({ spacing: { after: 80 }, children: [new d.TextRun({ text: "Dataset : NEU-CLS (Northeastern University), 1 800 images, 6 classes", size: 22, color: L.C.muted })] }),
+  new d.Table({ width: { size: 9180, type: d.WidthType.DXA }, columnWidths: [4590, 4590], borders: { ...noBorders, insideHorizontal: noBorder, insideVertical: noBorder },
+    rows: [new d.TableRow({ children: [
+      new d.TableCell({ borders: noBorders, width: { size: 4590, type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.CENTER, children: [new d.Paragraph({ alignment: d.AlignmentType.LEFT, children: [logo("emsi.png", 5)] })] }),
+      new d.TableCell({ borders: noBorders, width: { size: 4590, type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.CENTER, children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [logo("honoris.png", 2.6)] })] }),
+    ] })] }),
+  rule(240, 200),
+  C_("Projet Deep Learning", 40, { bold: true }),
+  C_("Rapport final", 30, { before: 100 }),
+  C_("Réseaux de neurones convolutifs, apprentissage par transfert, Grad-CAM et application web", 24, { before: 50 }),
+  C_("5ème année – Filière 5DDSI", 24, { before: 50, after: 160 }),
+  rule(0, 0),
+  C_("Sous le thème", 24, { before: 760 }),
+  C_("Système intelligent de détection des défauts industriels", 44, { bold: true, color: L.C.accent, before: 200 }),
+  C_("Industrial Vision AI : classification des défauts de surface de l'acier (NEU-CLS) avec un CNN, ResNet50 et MobileNetV2, localisation et contrôle qualité", 28, { bold: true, before: 200 }),
+  C_("Réalisé par :", 24, { bold: true, before: 760 }),
+  C_([new d.TextRun({ text: "EL JABRI ", size: 24 }), new d.TextRun({ text: "Lamiae", size: 24, smallCaps: true })], 24, { before: 120 }),
+  C_([new d.TextRun({ text: "TEMMAR ", size: 24 }), new d.TextRun({ text: "Inass", size: 24, smallCaps: true })], 24, { before: 50 }),
+  new d.Paragraph({ spacing: { before: 3300 }, children: [] }),
+  new d.Table({ width: { size: 9180, type: d.WidthType.DXA }, columnWidths: [2400, 6780], borders: { ...noBorders, insideHorizontal: noBorder, insideVertical: noBorder },
+    rows: [coverInfo("Dépôt Git :", "github.com/lamii21/Industrial-Vision-AI"),
+           coverInfo("Pile technique :", "Python 3.12, PyTorch 2.14 et torchvision 0.29 (CUDA), OpenCV, FastAPI, SQLite, React et TypeScript"),
+           coverInfo("Données :", "NEU-CLS (Northeastern University), 1 800 images, 6 classes de défauts")] }),
+  rule(160, 120),
+  C_("Année Universitaire 2026 – 2027", 26, { bold: true }),
+  C_("École Marocaine des Sciences de l'Ingénieur (EMSI)", 19, { before: 60 }),
 ];
 
 const abstract = [
@@ -432,4 +467,4 @@ const doc = new d.Document({
       children: [...abstract, ...toc, ...intro, ...litt, ...dataSec, ...method, ...results, ...testSection(), ...discussion, ...references, ...annex] },
   ],
 });
-L.save(doc, path.join(L.ROOT, "livrables", "rapport", "Rapport_Industrial_Vision_AI_ELJABRI_TEMMAR.docx"));
+L.save(doc, path.join(L.ROOT, "livrables", "rapport", "Rapport_Industrial_Vision_AI_EL_JABRI_TEMMAR.docx"));

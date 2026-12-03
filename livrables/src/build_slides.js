@@ -6,7 +6,7 @@ const data = require("./build/data.json");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const S = data.summaries, LAT = data.latency, R = data.robustness, CAM = data.gradcam;
-const TEAM = "ELJABRI Lamiae · TEMMAR Inass";
+const TEAM = "EL JABRI Lamiae · TEMMAR Inass";
 const fr = (v, dec = 1) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const img = (rel) => path.join(ROOT, rel);
 const pngSize = (f) => { const b = fs.readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
@@ -22,7 +22,7 @@ const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = "Industrial Vision AI";
-pres.author = "ELJABRI Lamiae, TEMMAR Inass";
+pres.author = "EL JABRI Lamiae, TEMMAR Inass";
 const C = pres.SchemeColor;
 
 // ---- layouts

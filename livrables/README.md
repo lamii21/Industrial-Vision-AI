@@ -1,6 +1,6 @@
 # Livrables - Industrial Vision AI
 
-Équipe : **ELJABRI Lamiae et TEMMAR Inass**
+Équipe : **EL JABRI Lamiae et TEMMAR Inass**
 
 | Livrable attendu | Où le trouver |
 |---|---|

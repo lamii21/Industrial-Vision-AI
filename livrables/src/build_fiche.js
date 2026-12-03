@@ -4,7 +4,7 @@ const L = require("./lib");
 const { d, P, H1, H2, bullets, figure, table, fr, pct, int } = L;
 const data = require("./build/data.json");
 const S = data.summaries, LAT = data.latency;
-const TEAM = "ELJABRI Lamiae et TEMMAR Inass";
+const TEAM = "EL JABRI Lamiae et TEMMAR Inass";
 const small = (v, dec = 4) => (v < 10 ** -dec ? `< ${fr(10 ** -dec, dec)}` : fr(v, dec));
 const LABEL = {
   custom_cnn: "CNN personnalisé", resnet50_ft: "ResNet50 ft", mobilenetv2_ft: "MobileNetV2 ft", mobilenetv2_scratch: "MobileNetV2 depuis zéro",

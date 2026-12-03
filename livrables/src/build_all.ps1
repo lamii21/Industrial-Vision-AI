@@ -17,6 +17,6 @@ node build_fiche.js
 node build_slides.js
 Pop-Location
 & powershell -NoProfile -ExecutionPolicy Bypass -File livrables\src\to_pdf.ps1 `
-    livrables\rapport\Rapport_Industrial_Vision_AI_ELJABRI_TEMMAR.docx `
+    livrables\rapport\Rapport_Industrial_Vision_AI_EL_JABRI_TEMMAR.docx `
     livrables\fiche_experimentale\Fiche_experimentale_Industrial_Vision_AI.docx `
     livrables\presentation\Presentation_Industrial_Vision_AI.pptx
